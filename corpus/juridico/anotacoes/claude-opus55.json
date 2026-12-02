@@ -1,0 +1,244 @@
+{
+  "anotador": "claude-opus55",
+  "modelo": "Claude Opus 5.5 (claude-opus-5-5)",
+  "corpus": "corpus/juridico/lgpd-arts-37-51.txt",
+  "corpus_sha256": "15cc3413517d4c999931951bf216f980a8ee024d894bfd03b4e82d4a79befd7b",
+  "criterio": "Obrigação = dever expresso no texto (deve/devem, deverá/deverão, será feita, obriga-se, é obrigado, responde/respondem, levarão em consideração). Faculdades e competências (poderá, estimulará, verificará) e listas de atividades (consistem em) ficam fora. G, S e C são cópias literais; S é null quando o texto não diz quem cumpre (voz passiva ou sujeito que não é agente); C é null quando não há condição ou prazo no dispositivo. Cada trecho contém o papel correspondente e é cópia literal do dispositivo. Nada foi completado com outros dispositivos nem com interpretação.",
+  "aviso": "Proposta de um modelo de linguagem, não revisada por humanos. Não afirma violação legal nem constitui aconselhamento jurídico.",
+  "obrigacoes": [
+    {
+      "id": "o01",
+      "dispositivo": "Art. 37",
+      "G": "devem manter registro",
+      "S": "O controlador e o operador",
+      "C": null,
+      "trechos": {
+        "G": "devem manter registro das operações de tratamento de dados pessoais",
+        "S": "O controlador e o operador",
+        "C": null
+      },
+      "confianca": 0.9
+    },
+    {
+      "id": "o02",
+      "dispositivo": "Art. 38, parágrafo único",
+      "G": "deverá conter",
+      "S": null,
+      "C": "no mínimo",
+      "trechos": {
+        "G": "o relatório deverá conter",
+        "S": null,
+        "C": "no mínimo"
+      },
+      "confianca": 0.6
+    },
+    {
+      "id": "o03",
+      "dispositivo": "Art. 39",
+      "G": "deverá realizar o tratamento",
+      "S": "O operador",
+      "C": "segundo as instruções fornecidas pelo controlador",
+      "trechos": {
+        "G": "deverá realizar o tratamento",
+        "S": "O operador",
+        "C": "segundo as instruções fornecidas pelo controlador"
+      },
+      "confianca": 0.9
+    },
+    {
+      "id": "o04",
+      "dispositivo": "Art. 41",
+      "G": "deverá indicar encarregado",
+      "S": "O controlador",
+      "C": null,
+      "trechos": {
+        "G": "deverá indicar encarregado pelo tratamento de dados pessoais",
+        "S": "O controlador",
+        "C": null
+      },
+      "confianca": 0.95
+    },
+    {
+      "id": "o05",
+      "dispositivo": "Art. 41, § 1º",
+      "G": "deverão ser divulgadas publicamente",
+      "S": null,
+      "C": "de forma clara e objetiva, preferencialmente no sítio eletrônico do controlador",
+      "trechos": {
+        "G": "A identidade e as informações de contato do encarregado deverão ser divulgadas publicamente",
+        "S": null,
+        "C": "de forma clara e objetiva, preferencialmente no sítio eletrônico do controlador"
+      },
+      "confianca": 0.75
+    },
+    {
+      "id": "o06",
+      "dispositivo": "Art. 42",
+      "G": "é obrigado a repará-lo",
+      "S": "O controlador ou o operador",
+      "C": "em razão do exercício de atividade de tratamento de dados pessoais, causar a outrem dano patrimonial, moral, individual ou coletivo, em violação à legislação de proteção de dados pessoais",
+      "trechos": {
+        "G": "é obrigado a repará-lo",
+        "S": "O controlador ou o operador",
+        "C": "em razão do exercício de atividade de tratamento de dados pessoais, causar a outrem dano patrimonial, moral, individual ou coletivo, em violação à legislação de proteção de dados pessoais"
+      },
+      "confianca": 0.85
+    },
+    {
+      "id": "o07",
+      "dispositivo": "Art. 42, § 1º, I",
+      "G": "responde solidariamente",
+      "S": "o operador",
+      "C": "quando descumprir as obrigações da legislação de proteção de dados ou quando não tiver seguido as instruções lícitas do controlador",
+      "trechos": {
+        "G": "responde solidariamente pelos danos causados pelo tratamento",
+        "S": "o operador",
+        "C": "quando descumprir as obrigações da legislação de proteção de dados ou quando não tiver seguido as instruções lícitas do controlador"
+      },
+      "confianca": 0.6
+    },
+    {
+      "id": "o08",
+      "dispositivo": "Art. 42, § 1º, II",
+      "G": "respondem solidariamente",
+      "S": "os controladores que estiverem diretamente envolvidos no tratamento do qual decorreram danos ao titular dos dados",
+      "C": "salvo nos casos de exclusão previstos no art. 43 desta Lei",
+      "trechos": {
+        "G": "respondem solidariamente",
+        "S": "os controladores que estiverem diretamente envolvidos no tratamento do qual decorreram danos ao titular dos dados",
+        "C": "salvo nos casos de exclusão previstos no art. 43 desta Lei"
+      },
+      "confianca": 0.6
+    },
+    {
+      "id": "o09",
+      "dispositivo": "Art. 44, parágrafo único",
+      "G": "Responde pelos danos",
+      "S": "o controlador ou o operador",
+      "C": "ao deixar de adotar as medidas de segurança previstas no art. 46 desta Lei, der causa ao dano",
+      "trechos": {
+        "G": "Responde pelos danos decorrentes da violação da segurança dos dados",
+        "S": "o controlador ou o operador",
+        "C": "ao deixar de adotar as medidas de segurança previstas no art. 46 desta Lei, der causa ao dano"
+      },
+      "confianca": 0.6
+    },
+    {
+      "id": "o10",
+      "dispositivo": "Art. 46",
+      "G": "devem adotar medidas de segurança",
+      "S": "Os agentes de tratamento",
+      "C": null,
+      "trechos": {
+        "G": "devem adotar medidas de segurança, técnicas e administrativas",
+        "S": "Os agentes de tratamento",
+        "C": null
+      },
+      "confianca": 0.95
+    },
+    {
+      "id": "o11",
+      "dispositivo": "Art. 46, § 2º",
+      "G": "deverão ser observadas",
+      "S": null,
+      "C": "desde a fase de concepção do produto ou do serviço até a sua execução",
+      "trechos": {
+        "G": "As medidas de que trata o caput deste artigo deverão ser observadas",
+        "S": null,
+        "C": "desde a fase de concepção do produto ou do serviço até a sua execução"
+      },
+      "confianca": 0.75
+    },
+    {
+      "id": "o12",
+      "dispositivo": "Art. 47",
+      "G": "obriga-se a garantir a segurança da informação",
+      "S": "Os agentes de tratamento ou qualquer outra pessoa que intervenha em uma das fases do tratamento",
+      "C": "mesmo após o seu término",
+      "trechos": {
+        "G": "obriga-se a garantir a segurança da informação prevista nesta Lei",
+        "S": "Os agentes de tratamento ou qualquer outra pessoa que intervenha em uma das fases do tratamento",
+        "C": "mesmo após o seu término"
+      },
+      "confianca": 0.9
+    },
+    {
+      "id": "o13",
+      "dispositivo": "Art. 48",
+      "G": "deverá comunicar",
+      "S": "O controlador",
+      "C": "incidente de segurança que possa acarretar risco ou dano relevante aos titulares",
+      "trechos": {
+        "G": "deverá comunicar à autoridade nacional e ao titular",
+        "S": "O controlador",
+        "C": "incidente de segurança que possa acarretar risco ou dano relevante aos titulares"
+      },
+      "confianca": 0.85
+    },
+    {
+      "id": "o14",
+      "dispositivo": "Art. 48, § 1º",
+      "G": "será feita",
+      "S": null,
+      "C": "em prazo razoável, conforme definido pela autoridade nacional",
+      "trechos": {
+        "G": "A comunicação será feita",
+        "S": null,
+        "C": "em prazo razoável, conforme definido pela autoridade nacional"
+      },
+      "confianca": 0.75
+    },
+    {
+      "id": "o15",
+      "dispositivo": "Art. 48, § 1º",
+      "G": "deverá mencionar",
+      "S": null,
+      "C": "no mínimo",
+      "trechos": {
+        "G": "deverá mencionar",
+        "S": null,
+        "C": "no mínimo"
+      },
+      "confianca": 0.6
+    },
+    {
+      "id": "o16",
+      "dispositivo": "Art. 49",
+      "G": "devem ser estruturados",
+      "S": null,
+      "C": "de forma a atender aos requisitos de segurança, aos padrões de boas práticas e de governança e aos princípios gerais previstos nesta Lei e às demais normas regulamentares",
+      "trechos": {
+        "G": "Os sistemas utilizados para o tratamento de dados pessoais devem ser estruturados",
+        "S": null,
+        "C": "de forma a atender aos requisitos de segurança, aos padrões de boas práticas e de governança e aos princípios gerais previstos nesta Lei e às demais normas regulamentares"
+      },
+      "confianca": 0.7
+    },
+    {
+      "id": "o17",
+      "dispositivo": "Art. 50, § 1º",
+      "G": "levarão em consideração",
+      "S": "o controlador e o operador",
+      "C": "Ao estabelecer regras de boas práticas",
+      "trechos": {
+        "G": "levarão em consideração",
+        "S": "o controlador e o operador",
+        "C": "Ao estabelecer regras de boas práticas"
+      },
+      "confianca": 0.7
+    },
+    {
+      "id": "o18",
+      "dispositivo": "Art. 50, § 3º",
+      "G": "deverão ser publicadas e atualizadas periodicamente",
+      "S": null,
+      "C": null,
+      "trechos": {
+        "G": "As regras de boas práticas e de governança deverão ser publicadas e atualizadas periodicamente",
+        "S": null,
+        "C": null
+      },
+      "confianca": 0.7
+    }
+  ]
+}

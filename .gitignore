@@ -54,4 +54,6 @@ htmlcov/
 
 # Dados versionados do corpus e da plataforma
 !corpus/*.json
+!corpus/juridico/*.json
+!corpus/juridico/anotacoes/*.json
 !src/semiomorfologia/web/dados/*.json

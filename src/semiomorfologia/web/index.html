@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>PANVIEIRA: análise estrutural auditável de textos</title>
-<meta name="description" content="PANVIEIRA: concordanciador de séries paralelas nos sermões de Vieira e laudo de concordância entre anotadores automáticos. Módulos jurídico e de analogias em preparação.">
+<meta name="description" content="PANVIEIRA: concordanciador de séries paralelas nos sermões de Vieira e laudo de concordância entre anotadores automáticos. Mapa de obrigações da LGPD (arts. 37 a 51) como apoio à leitura. Módulo de analogias em preparação.">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="PANVIEIRA">
 <meta property="og:locale" content="pt_BR">
@@ -96,7 +96,7 @@ th{color:var(--suave);font-weight:600}
   <nav role="tablist">
     <button role="tab" aria-selected="true" data-p="humanidades" id="aba-humanidades" aria-controls="humanidades">Humanidades digitais</button>
     <button role="tab" aria-selected="false" data-p="governanca" id="aba-governanca" aria-controls="governanca">Governança de IA</button>
-    <button role="tab" aria-selected="false" data-p="juridico" id="aba-juridico" aria-controls="juridico">Jurídico<span class="breve">em breve</span></button>
+    <button role="tab" aria-selected="false" data-p="juridico" id="aba-juridico" aria-controls="juridico">Jurídico</button>
     <button role="tab" aria-selected="false" data-p="analogias" id="aba-analogias" aria-controls="analogias">Analogias<span class="breve">fase 2</span></button>
     <button role="tab" aria-selected="false" data-p="metodo" id="aba-metodo" aria-controls="metodo">Método</button>
   </nav>
@@ -131,11 +131,20 @@ th{color:var(--suave);font-weight:600}
   <div class="prosa" id="gov-texto"></div>
 </section>
 
-<section class="painel" id="juridico" role="tabpanel" aria-labelledby="aba-juridico"><div class="prosa">
-  <h2>Mapa de obrigações <span class="selo">em breve</span></h2>
-  <p>O mesmo método aplicado a leis, regulamentos e contratos. A hipótese de trabalho é que uma obrigação pode ser lida com a mesma tupla: um dever comum (<b>G</b>, por exemplo "deverá comunicar"), quem o cumpre (<b>S</b>, "o controlador", "o operador") e em que condição ou prazo (<b>C</b>, "em até 2 dias úteis"). O exemplo é fictício e não reproduz nenhuma norma.</p>
-  <p>Cada obrigação virá com o trecho literal do dispositivo, conferido automaticamente, e com o laudo de confiabilidade da extração. Ferramenta de apoio à leitura; não constitui aconselhamento jurídico.</p>
-</div></section>
+<section class="painel" id="juridico" role="tabpanel" aria-labelledby="aba-juridico">
+  <div class="prosa">
+    <h2>Mapa de obrigações: LGPD, arts. 37 a 51</h2>
+    <p>O mesmo método aplicado a leis. Cada obrigação é lida com a mesma tupla: o dever (<b>G</b>, por exemplo "deverá comunicar"), quem o cumpre (<b>S</b>) e em que condição ou prazo (<b>C</b>). As propostas foram feitas por um modelo de linguagem a partir do texto compilado da Lei 13.709/2018 no Planalto; todo trecho citado é conferido automaticamente contra o dispositivo indicado, e os que não existem lá como palavra inteira são descartados. A conferência prova que o trecho existe, não que a leitura está certa. <span class="selo" id="selo-jur">não validado por humanos</span></p>
+    <p><b>Ferramenta de apoio à leitura; não constitui aconselhamento jurídico.</b> A tabela não afirma que alguém cumpre ou descumpre a lei: ela só aponta onde o texto expressa um dever. Na dúvida, prevalece o texto oficial.</p>
+  </div>
+  <div class="filtros">
+    <select id="f-disp" aria-label="Dispositivo"><option value="">Todos os dispositivos</option></select>
+    <span class="conta" id="conta-jur" aria-live="polite"></span>
+  </div>
+  <p class="legenda">No texto do dispositivo, os trechos de <mark class="g">G</mark>, <mark class="s">S</mark> e <mark class="c">C</mark> aparecem destacados. "—" indica que o dispositivo não diz quem cumpre ou não traz condição ou prazo; nada foi completado.</p>
+  <div class="rolagem"><table id="obrigacoes"><thead><tr><th>Dispositivo</th><th>G (dever)</th><th>S (quem cumpre)</th><th>C (condição ou prazo)</th><th>Trecho literal</th><th>Confiança declarada</th><th>Anotador</th></tr></thead><tbody></tbody></table></div>
+  <div class="prosa" id="jur-trilha"></div>
+</section>
 
 <section class="painel" id="analogias" role="tabpanel" aria-labelledby="aba-analogias"><div class="prosa">
   <h2>Hipóteses de transferência entre áreas <span class="selo">fase 2</span></h2>
@@ -308,6 +317,34 @@ fetch("/static/dados/concordancia.json").then(r=>{if(!r.ok)throw new Error("HTTP
     cards();render();governanca();
   }catch(e){console.error(e);avisar("Os dados foram carregados, mas houve um erro ao montar a página.");}
 }).catch(e=>{console.error(e);avisar("Não foi possível carregar os dados.");});
+// Jurídico: mapa de obrigações (dados próprios; uma falha aqui não afeta as outras abas).
+let J=null;
+function marcarTrecho(texto,pos){
+  const t=Object.entries(pos||{}).map(([p,[a,b]])=>({c:p.toLowerCase(),a,b})).sort((x,y)=>x.a-y.a);
+  let h="",i=0;t.forEach(m=>{if(m.a<i)return;h+=esc(texto.slice(i,m.a))+`<mark class="${m.c}">${esc(texto.slice(m.a,m.b))}</mark>`;i=m.b;});
+  return h+esc(texto.slice(i));
+}
+function obrigacoes(){
+  const f=$("#f-disp").value,o=J.obrigacoes.filter(x=>!f||x.dispositivo===f),traco=v=>v==null?"—":esc(v);
+  $("#obrigacoes tbody").innerHTML=o.map(x=>`<tr><td>${esc(x.dispositivo)}</td><td>${esc(x.G)}</td><td>${traco(x.S)}</td><td>${traco(x.C)}</td><td style="font:14px/1.5 var(--serif)">${marcarTrecho(J.dispositivos[x.dispositivo],x.posicoes)}</td><td>${esc(x.confianca)}</td><td>${esc(x.anotador)}</td></tr>`).join("")||`<tr><td colspan="7">Nenhuma obrigação neste filtro.</td></tr>`;
+  $("#conta-jur").textContent=`${o.length} de ${J.obrigacoes.length} obrigações`;
+}
+function trilhaJuridico(){
+  const a=J.auditoria,f=J.fonte,m=Object.entries(a.descartadas_por_motivo).filter(([,n])=>n).map(([k,n])=>`${n} ${k.replace(/_/g," ")}`).join(", ")||"nenhuma";
+  $("#selo-jur").textContent=`não validado por humanos (${a.validadas_por_humano||0}/${a.aceitas})`;
+  $("#jur-trilha").innerHTML=`<h3>Trilha</h3><div class="rolagem"><table><tr><th>Item</th><th>Registro</th></tr>
+  <tr><td>Fonte</td><td>${esc(f.norma)}, ${esc(f.recorte)} · <a href="${esc(f.url)}" rel="noopener">${esc(f.url)}</a> · coletado em ${esc(f.coletado_em)} · SHA-256 ${esc(f.sha256)}${f.sha256_confere?"":" (não confere com fonte.json)"}</td></tr>
+  <tr><td>Conferência</td><td>${esc(a.brutas)} propostas · ${esc(a.aceitas)} aceitas · ${esc(a.descartadas)} descartadas (${esc(m)}) · critério: ${esc(a.criterio)}</td></tr>
+  <tr><td>Aviso</td><td>${esc(J.aviso)}</td></tr></table></div>`;
+}
+fetch("/static/dados/obrigacoes.json").then(r=>{if(!r.ok)throw new Error("HTTP "+r.status);return r.json();}).then(d=>{
+  J=d;
+  try{
+    [...new Set(J.obrigacoes.map(x=>x.dispositivo))].forEach(v=>$("#f-disp").insertAdjacentHTML("beforeend",`<option>${esc(v)}</option>`));
+    $("#f-disp").addEventListener("change",obrigacoes);
+    obrigacoes();trilhaJuridico();
+  }catch(e){console.error(e);$("#obrigacoes tbody").innerHTML=`<tr><td colspan="7">Os dados foram carregados, mas houve um erro ao montar a tabela.</td></tr>`;}
+}).catch(e=>{console.error(e);$("#obrigacoes tbody").innerHTML=`<tr><td colspan="7">Não foi possível carregar as obrigações.</td></tr>`;});
 </script>
 </body>
 </html>

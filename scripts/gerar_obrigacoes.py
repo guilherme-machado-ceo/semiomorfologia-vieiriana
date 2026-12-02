@@ -1,0 +1,171 @@
+"""
+Gera os dados da vertical Jurídico (mapa de obrigações) a partir do corpus
+de dispositivos e das anotações.
+
+Uso:
+    python scripts/gerar_obrigacoes.py
+
+Entradas:
+    corpus/juridico/lgpd-arts-37-51.txt   (RÓTULO<TAB>texto, uma linha por dispositivo)
+    corpus/juridico/fonte.json
+    corpus/juridico/anotacoes/*.json      (um arquivo por anotador)
+
+Saída:
+    src/semiomorfologia/web/dados/obrigacoes.json
+
+Princípios:
+- Validação independente: cada trecho literal (G, S, C) é procurado no
+  dispositivo indicado, como palavra inteira ("ia" não casa dentro de
+  "indicar"); cada papel deve estar contido no seu trecho. Não se confia no
+  anotador.
+- Uma obrigação que falha é descartada e contada na auditoria, pelo primeiro
+  motivo encontrado; nada é corrigido nem completado.
+- Determinístico: a saída depende só das entradas (sem data de geração);
+  a mesma entrada gera o mesmo arquivo, byte a byte.
+- A saída é apoio à leitura: não afirma violação legal nem dá conselho.
+"""
+import hashlib
+import json
+import pathlib
+
+RAIZ = pathlib.Path(__file__).resolve().parents[1]
+JURIDICO = RAIZ / "corpus" / "juridico"
+CORPUS = JURIDICO / "lgpd-arts-37-51.txt"
+FONTE = JURIDICO / "fonte.json"
+ANOTACOES = JURIDICO / "anotacoes"
+SAIDA = RAIZ / "src" / "semiomorfologia" / "web" / "dados" / "obrigacoes.json"
+PAPEIS = ("G", "S", "C")
+MOTIVOS = ("sem_G", "confianca_invalida", "dispositivo_inexistente", "trecho_inexistente",
+           "trecho_so_dentro_de_palavra", "papel_fora_do_trecho")
+AVISO = ("Ferramenta de apoio à leitura. As obrigações foram propostas por modelo de linguagem e não "
+         "foram validadas por humanos; a conferência automática prova só que os trechos existem no "
+         "dispositivo, não que a leitura está certa. Não afirma violação legal e não constitui "
+         "aconselhamento jurídico.")
+
+
+def _nulo(v):
+    """Normaliza ausência: None, "", "null", "None" → None."""
+    if v is None:
+        return None
+    if isinstance(v, str) and v.strip().lower() in ("", "null", "none"):
+        return None
+    return v
+
+
+def ocorrencias(texto, cadeia):
+    """Todas as ocorrências da cadeia com fronteira de palavra: [(ini, fim)]."""
+    if not cadeia:
+        return []
+    achados, i = [], texto.find(cadeia)
+    while i >= 0:
+        f = i + len(cadeia)
+        antes = i > 0 and texto[i - 1].isalnum() and cadeia[0].isalnum()
+        depois = f < len(texto) and texto[f].isalnum() and cadeia[-1].isalnum()
+        if not (antes or depois):
+            achados.append((i, f))
+        i = texto.find(cadeia, i + 1)
+    return achados
+
+
+def ler_corpus(texto):
+    """{rótulo: texto do dispositivo}, na ordem do arquivo."""
+    dispositivos = {}
+    for n, linha in enumerate(texto.splitlines(), 1):
+        if not linha.strip():
+            continue
+        rotulo, sep, corpo = linha.partition("\t")
+        if not sep or rotulo in dispositivos:
+            raise ValueError(f"linha {n} do corpus: rótulo ausente ou repetido")
+        dispositivos[rotulo] = corpo
+    return dispositivos
+
+
+def validar(o, dispositivos):
+    """(motivo, None) se a obrigação falha; (None, posições dos trechos) se é aceita."""
+    trechos = o.get("trechos") or {}
+    if not _nulo(o.get("G")) or not _nulo(trechos.get("G")):
+        return "sem_G", None
+    k = o.get("confianca")
+    if isinstance(k, bool) or not isinstance(k, (int, float)) or not 0 <= k <= 1:
+        return "confianca_invalida", None
+    texto = dispositivos.get(o.get("dispositivo"))
+    if texto is None:
+        return "dispositivo_inexistente", None
+    posicoes = {}
+    for p in PAPEIS:
+        t, papel = _nulo(trechos.get(p)), _nulo(o.get(p))
+        if t is None:
+            if papel is not None:
+                return "papel_fora_do_trecho", None
+            continue
+        occ = ocorrencias(texto, t)
+        if not occ:
+            return ("trecho_so_dentro_de_palavra" if t in texto else "trecho_inexistente"), None
+        if papel is None or not ocorrencias(t, papel):
+            return "papel_fora_do_trecho", None
+        posicoes[p] = list(occ[0])
+    return None, posicoes
+
+
+def gerar(corpus_txt, fonte, anotacoes):
+    """anotacoes: [(nome_do_arquivo, documento)] em qualquer ordem."""
+    dispositivos = ler_corpus(corpus_txt)
+    ordem = {r: i for i, r in enumerate(dispositivos)}
+    aceitas, descartes, brutas = [], [], 0
+    for nome, doc in sorted(anotacoes, key=lambda x: x[0]):
+        anotador = doc.get("anotador") or pathlib.Path(nome).stem
+        for o in doc.get("obrigacoes", []):
+            brutas += 1
+            motivo, pos = validar(o, dispositivos)
+            if motivo:
+                descartes.append({"anotador": anotador, "id": o.get("id"),
+                                  "dispositivo": o.get("dispositivo"), "motivo": motivo})
+                continue
+            aceitas.append({
+                "id": f"{anotador}:{o.get('id')}",
+                "anotador": anotador,
+                "dispositivo": o["dispositivo"],
+                "G": o["G"], "S": _nulo(o.get("S")), "C": _nulo(o.get("C")),
+                "trechos": {p: _nulo(o["trechos"].get(p)) for p in PAPEIS},
+                "posicoes": pos,
+                "confianca": o["confianca"],
+                "validacao_humana": False,
+            })
+    aceitas.sort(key=lambda x: (ordem[x["dispositivo"]], x["posicoes"]["G"][0], x["id"]))
+    usados = {o["dispositivo"] for o in aceitas}
+    return {
+        "aviso": AVISO,
+        "fonte": {
+            "norma": fonte.get("norma"), "recorte": fonte.get("recorte"), "url": fonte.get("url"),
+            "coletado_em": fonte.get("coletado_em"), "arquivo": fonte.get("arquivo"),
+            "sha256": hashlib.sha256(corpus_txt.encode("utf-8")).hexdigest(),
+            "sha256_confere": hashlib.sha256(corpus_txt.encode("utf-8")).hexdigest() == fonte.get("sha256"),
+        },
+        "auditoria": {
+            "brutas": brutas,
+            "aceitas": len(aceitas),
+            "descartadas": len(descartes),
+            "descartadas_por_motivo": {m: sum(d["motivo"] == m for d in descartes) for m in MOTIVOS},
+            "descartes": descartes,
+            "validadas_por_humano": 0,
+            "criterio": "trecho literal no dispositivo indicado, como palavra inteira; papel contido no trecho",
+        },
+        "dispositivos": {r: t for r, t in dispositivos.items() if r in usados},
+        "obrigacoes": aceitas,
+    }
+
+
+def main():
+    corpus_txt = CORPUS.read_bytes().decode("utf-8")
+    fonte = json.loads(FONTE.read_text(encoding="utf-8"))
+    anotacoes = [(p.name, json.loads(p.read_text(encoding="utf-8")))
+                 for p in sorted(ANOTACOES.glob("*.json"))]
+    dados = gerar(corpus_txt, fonte, anotacoes)
+    SAIDA.write_bytes((json.dumps(dados, ensure_ascii=False, indent=1) + "\n").encode("utf-8"))
+    a = dados["auditoria"]
+    print(f"{a['brutas']} brutas, {a['aceitas']} aceitas, {a['descartadas']} descartadas "
+          f"{ {m: n for m, n in a['descartadas_por_motivo'].items() if n} }")
+
+
+if __name__ == "__main__":
+    main()
