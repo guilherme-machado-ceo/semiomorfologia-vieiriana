@@ -10,8 +10,8 @@
   "sha256_confere": true
  },
  "auditoria": {
-  "brutas": 33,
-  "aceitas": 33,
+  "brutas": 31,
+  "aceitas": 31,
   "descartadas": 0,
   "descartadas_por_motivo": {
    "sem_G": 0,
@@ -32,9 +32,6 @@
   "Art. 41": "Art. 41. O controlador deverá indicar encarregado pelo tratamento de dados pessoais.",
   "Art. 41, § 1º": "§ 1º A identidade e as informações de contato do encarregado deverão ser divulgadas publicamente, de forma clara e objetiva, preferencialmente no sítio eletrônico do controlador.",
   "Art. 42": "Art. 42. O controlador ou o operador que, em razão do exercício de atividade de tratamento de dados pessoais, causar a outrem dano patrimonial, moral, individual ou coletivo, em violação à legislação de proteção de dados pessoais, é obrigado a repará-lo.",
-  "Art. 42, § 1º, I": "I - o operador responde solidariamente pelos danos causados pelo tratamento quando descumprir as obrigações da legislação de proteção de dados ou quando não tiver seguido as instruções lícitas do controlador, hipótese em que o operador equipara-se ao controlador, salvo nos casos de exclusão previstos no art. 43 desta Lei;",
-  "Art. 42, § 1º, II": "II - os controladores que estiverem diretamente envolvidos no tratamento do qual decorreram danos ao titular dos dados respondem solidariamente, salvo nos casos de exclusão previstos no art. 43 desta Lei.",
-  "Art. 44, parágrafo único": "Parágrafo único. Responde pelos danos decorrentes da violação da segurança dos dados o controlador ou o operador que, ao deixar de adotar as medidas de segurança previstas no art. 46 desta Lei, der causa ao dano.",
   "Art. 46": "Art. 46. Os agentes de tratamento devem adotar medidas de segurança, técnicas e administrativas aptas a proteger os dados pessoais de acessos não autorizados e de situações acidentais ou ilícitas de destruição, perda, alteração, comunicação ou qualquer forma de tratamento inadequado ou ilícito.",
   "Art. 46, § 2º": "§ 2º As medidas de que trata o caput deste artigo deverão ser observadas desde a fase de concepção do produto ou do serviço até a sua execução.",
   "Art. 47": "Art. 47. Os agentes de tratamento ou qualquer outra pessoa que intervenha em uma das fases do tratamento obriga-se a garantir a segurança da informação prevista nesta Lei em relação aos dados pessoais, mesmo após o seu término.",
@@ -52,11 +49,11 @@
    "dispositivo": "Art. 37",
    "G": "devem manter registro",
    "S": "O controlador e o operador",
-   "C": null,
+   "C": "especialmente quando baseado no legítimo interesse",
    "trechos": {
     "G": "devem manter registro das operações de tratamento de dados pessoais",
     "S": "O controlador e o operador",
-    "C": null
+    "C": "especialmente quando baseado no legítimo interesse"
    },
    "posicoes": {
     "G": [
@@ -66,6 +63,10 @@
     "S": [
      9,
      35
+    ],
+    "C": [
+     120,
+     170
     ]
    },
    "confianca": 0.9,
@@ -102,23 +103,19 @@
    "dispositivo": "Art. 38, parágrafo único",
    "G": "deverá conter",
    "S": null,
-   "C": "no mínimo",
+   "C": null,
    "trechos": {
-    "G": "o relatório deverá conter",
+    "G": "deverá conter",
     "S": null,
-    "C": "no mínimo"
+    "C": null
    },
    "posicoes": {
     "G": [
-     61,
+     73,
      86
-    ],
-    "C": [
-     88,
-     97
     ]
    },
-   "confianca": 0.6,
+   "confianca": 0.55,
    "validacao_humana": false
   },
   {
@@ -211,6 +208,31 @@
   {
    "id": "claude-opus55:o04",
    "anotador": "claude-opus55",
+   "dispositivo": "Art. 39",
+   "G": "verificará a observância",
+   "S": "controlador",
+   "C": null,
+   "trechos": {
+    "G": "verificará a observância das próprias instruções e das normas sobre a matéria",
+    "S": "controlador",
+    "C": null
+   },
+   "posicoes": {
+    "G": [
+     104,
+     181
+    ],
+    "S": [
+     87,
+     98
+    ]
+   },
+   "confianca": 0.5,
+   "validacao_humana": false
+  },
+  {
+   "id": "claude-opus55:o05",
+   "anotador": "claude-opus55",
    "dispositivo": "Art. 41",
    "G": "deverá indicar encarregado",
    "S": "O controlador",
@@ -259,20 +281,20 @@
    "validacao_humana": false
   },
   {
-   "id": "claude-opus55:o05",
+   "id": "claude-opus55:o06",
    "anotador": "claude-opus55",
    "dispositivo": "Art. 41, § 1º",
    "G": "deverão ser divulgadas publicamente",
    "S": null,
    "C": "de forma clara e objetiva, preferencialmente no sítio eletrônico do controlador",
    "trechos": {
-    "G": "A identidade e as informações de contato do encarregado deverão ser divulgadas publicamente",
+    "G": "deverão ser divulgadas publicamente",
     "S": null,
     "C": "de forma clara e objetiva, preferencialmente no sítio eletrônico do controlador"
    },
    "posicoes": {
     "G": [
-     5,
+     61,
      96
     ],
     "C": [
@@ -280,7 +302,7 @@
      177
     ]
    },
-   "confianca": 0.75,
+   "confianca": 0.7,
    "validacao_humana": false
   },
   {
@@ -313,7 +335,7 @@
    "validacao_humana": false
   },
   {
-   "id": "claude-opus55:o06",
+   "id": "claude-opus55:o07",
    "anotador": "claude-opus55",
    "dispositivo": "Art. 42",
    "G": "é obrigado a repará-lo",
@@ -338,7 +360,7 @@
      229
     ]
    },
-   "confianca": 0.85,
+   "confianca": 0.75,
    "validacao_humana": false
   },
   {
@@ -371,97 +393,10 @@
    "validacao_humana": false
   },
   {
-   "id": "claude-opus55:o07",
-   "anotador": "claude-opus55",
-   "dispositivo": "Art. 42, § 1º, I",
-   "G": "responde solidariamente",
-   "S": "o operador",
-   "C": "quando descumprir as obrigações da legislação de proteção de dados ou quando não tiver seguido as instruções lícitas do controlador",
-   "trechos": {
-    "G": "responde solidariamente pelos danos causados pelo tratamento",
-    "S": "o operador",
-    "C": "quando descumprir as obrigações da legislação de proteção de dados ou quando não tiver seguido as instruções lícitas do controlador"
-   },
-   "posicoes": {
-    "G": [
-     15,
-     75
-    ],
-    "S": [
-     4,
-     14
-    ],
-    "C": [
-     76,
-     207
-    ]
-   },
-   "confianca": 0.6,
-   "validacao_humana": false
-  },
-  {
    "id": "claude-opus55:o08",
    "anotador": "claude-opus55",
-   "dispositivo": "Art. 42, § 1º, II",
-   "G": "respondem solidariamente",
-   "S": "os controladores que estiverem diretamente envolvidos no tratamento do qual decorreram danos ao titular dos dados",
-   "C": "salvo nos casos de exclusão previstos no art. 43 desta Lei",
-   "trechos": {
-    "G": "respondem solidariamente",
-    "S": "os controladores que estiverem diretamente envolvidos no tratamento do qual decorreram danos ao titular dos dados",
-    "C": "salvo nos casos de exclusão previstos no art. 43 desta Lei"
-   },
-   "posicoes": {
-    "G": [
-     119,
-     143
-    ],
-    "S": [
-     5,
-     118
-    ],
-    "C": [
-     145,
-     203
-    ]
-   },
-   "confianca": 0.6,
-   "validacao_humana": false
-  },
-  {
-   "id": "claude-opus55:o09",
-   "anotador": "claude-opus55",
-   "dispositivo": "Art. 44, parágrafo único",
-   "G": "Responde pelos danos",
-   "S": "o controlador ou o operador",
-   "C": "ao deixar de adotar as medidas de segurança previstas no art. 46 desta Lei, der causa ao dano",
-   "trechos": {
-    "G": "Responde pelos danos decorrentes da violação da segurança dos dados",
-    "S": "o controlador ou o operador",
-    "C": "ao deixar de adotar as medidas de segurança previstas no art. 46 desta Lei, der causa ao dano"
-   },
-   "posicoes": {
-    "G": [
-     17,
-     84
-    ],
-    "S": [
-     85,
-     112
-    ],
-    "C": [
-     118,
-     211
-    ]
-   },
-   "confianca": 0.6,
-   "validacao_humana": false
-  },
-  {
-   "id": "claude-opus55:o10",
-   "anotador": "claude-opus55",
    "dispositivo": "Art. 46",
-   "G": "devem adotar medidas de segurança",
+   "G": "devem adotar",
    "S": "Os agentes de tratamento",
    "C": null,
    "trechos": {
@@ -508,20 +443,20 @@
    "validacao_humana": false
   },
   {
-   "id": "claude-opus55:o11",
+   "id": "claude-opus55:o09",
    "anotador": "claude-opus55",
    "dispositivo": "Art. 46, § 2º",
    "G": "deverão ser observadas",
    "S": null,
    "C": "desde a fase de concepção do produto ou do serviço até a sua execução",
    "trechos": {
-    "G": "As medidas de que trata o caput deste artigo deverão ser observadas",
+    "G": "deverão ser observadas",
     "S": null,
     "C": "desde a fase de concepção do produto ou do serviço até a sua execução"
    },
    "posicoes": {
     "G": [
-     5,
+     50,
      72
     ],
     "C": [
@@ -562,21 +497,21 @@
    "validacao_humana": false
   },
   {
-   "id": "claude-opus55:o12",
+   "id": "claude-opus55:o10",
    "anotador": "claude-opus55",
    "dispositivo": "Art. 47",
-   "G": "obriga-se a garantir a segurança da informação",
+   "G": "obriga-se a garantir",
    "S": "Os agentes de tratamento ou qualquer outra pessoa que intervenha em uma das fases do tratamento",
    "C": "mesmo após o seu término",
    "trechos": {
-    "G": "obriga-se a garantir a segurança da informação prevista nesta Lei",
+    "G": "obriga-se a garantir a segurança da informação",
     "S": "Os agentes de tratamento ou qualquer outra pessoa que intervenha em uma das fases do tratamento",
     "C": "mesmo após o seu término"
    },
    "posicoes": {
     "G": [
      105,
-     170
+     151
     ],
     "S": [
      9,
@@ -620,16 +555,16 @@
    "validacao_humana": false
   },
   {
-   "id": "claude-opus55:o13",
+   "id": "claude-opus55:o11",
    "anotador": "claude-opus55",
    "dispositivo": "Art. 48",
    "G": "deverá comunicar",
    "S": "O controlador",
-   "C": "incidente de segurança que possa acarretar risco ou dano relevante aos titulares",
+   "C": null,
    "trechos": {
     "G": "deverá comunicar à autoridade nacional e ao titular",
     "S": "O controlador",
-    "C": "incidente de segurança que possa acarretar risco ou dano relevante aos titulares"
+    "C": null
    },
    "posicoes": {
     "G": [
@@ -639,13 +574,9 @@
     "S": [
      9,
      22
-    ],
-    "C": [
-     91,
-     171
     ]
    },
-   "confianca": 0.85,
+   "confianca": 0.9,
    "validacao_humana": false
   },
   {
@@ -678,20 +609,20 @@
    "validacao_humana": false
   },
   {
-   "id": "claude-opus55:o14",
+   "id": "claude-opus55:o12",
    "anotador": "claude-opus55",
    "dispositivo": "Art. 48, § 1º",
    "G": "será feita",
    "S": null,
    "C": "em prazo razoável, conforme definido pela autoridade nacional",
    "trechos": {
-    "G": "A comunicação será feita",
+    "G": "será feita",
     "S": null,
     "C": "em prazo razoável, conforme definido pela autoridade nacional"
    },
    "posicoes": {
     "G": [
-     5,
+     19,
      29
     ],
     "C": [
@@ -703,28 +634,24 @@
    "validacao_humana": false
   },
   {
-   "id": "claude-opus55:o15",
+   "id": "claude-opus55:o13",
    "anotador": "claude-opus55",
    "dispositivo": "Art. 48, § 1º",
    "G": "deverá mencionar",
    "S": null,
-   "C": "no mínimo",
+   "C": null,
    "trechos": {
     "G": "deverá mencionar",
     "S": null,
-    "C": "no mínimo"
+    "C": null
    },
    "posicoes": {
     "G": [
      95,
      111
-    ],
-    "C": [
-     113,
-     122
     ]
    },
-   "confianca": 0.6,
+   "confianca": 0.65,
    "validacao_humana": false
   },
   {
@@ -757,20 +684,20 @@
    "validacao_humana": false
   },
   {
-   "id": "claude-opus55:o16",
+   "id": "claude-opus55:o14",
    "anotador": "claude-opus55",
    "dispositivo": "Art. 49",
    "G": "devem ser estruturados",
    "S": null,
    "C": "de forma a atender aos requisitos de segurança, aos padrões de boas práticas e de governança e aos princípios gerais previstos nesta Lei e às demais normas regulamentares",
    "trechos": {
-    "G": "Os sistemas utilizados para o tratamento de dados pessoais devem ser estruturados",
+    "G": "devem ser estruturados",
     "S": null,
     "C": "de forma a atender aos requisitos de segurança, aos padrões de boas práticas e de governança e aos princípios gerais previstos nesta Lei e às demais normas regulamentares"
    },
    "posicoes": {
     "G": [
-     9,
+     68,
      90
     ],
     "C": [
@@ -811,7 +738,7 @@
    "validacao_humana": false
   },
   {
-   "id": "claude-opus55:o17",
+   "id": "claude-opus55:o15",
    "anotador": "claude-opus55",
    "dispositivo": "Art. 50, § 1º",
    "G": "levarão em consideração",
@@ -836,7 +763,7 @@
      43
     ]
    },
-   "confianca": 0.7,
+   "confianca": 0.5,
    "validacao_humana": false
   },
   {
@@ -869,24 +796,28 @@
    "validacao_humana": false
   },
   {
-   "id": "claude-opus55:o18",
+   "id": "claude-opus55:o16",
    "anotador": "claude-opus55",
    "dispositivo": "Art. 50, § 3º",
-   "G": "deverão ser publicadas e atualizadas periodicamente",
+   "G": "deverão ser publicadas e atualizadas",
    "S": null,
-   "C": null,
+   "C": "periodicamente",
    "trechos": {
-    "G": "As regras de boas práticas e de governança deverão ser publicadas e atualizadas periodicamente",
+    "G": "deverão ser publicadas e atualizadas",
     "S": null,
-    "C": null
+    "C": "periodicamente"
    },
    "posicoes": {
     "G": [
-     5,
+     48,
+     84
+    ],
+    "C": [
+     85,
      99
     ]
    },
-   "confianca": 0.7,
+   "confianca": 0.75,
    "validacao_humana": false
   },
   {
