@@ -1,0 +1,29 @@
+{
+  "norma": "Lei nº 13.709, de 14 de agosto de 2018 (LGPD), texto compilado",
+  "recorte": "arts. 37 a 51",
+  "url": "https://www.planalto.gov.br/ccivil_03/_ato2015-2018/2018/lei/l13709compilado.htm",
+  "coletado_em": "2026-12-02T13:14:21Z",
+  "coletado_em_origem": "data de modificação do HTML baixado (momento do download)",
+  "html_sha256": "9364daf12daf72a3118ac9e6c571e2aaefdf1a9c4a397d36e403006de7113eca",
+  "arquivo": "lgpd-arts-37-51.txt",
+  "sha256": "15cc3413517d4c999931951bf216f980a8ee024d894bfd03b4e82d4a79befd7b",
+  "dispositivos": 62,
+  "formato": "uma linha por dispositivo: RÓTULO<TAB>texto, UTF-8, fim de linha LF",
+  "regra_de_limpeza": [
+    "Decodifica o HTML como windows-1252 (a página não declara outra codificação).",
+    "Cada <p> é um parágrafo; o texto é a concatenação dos nós de texto, com espaços colapsados.",
+    "Texto dentro de <strike>, <s>, <del> ou de elemento com 'text-decoration: line-through' é descartado (redação revogada tachada).",
+    "Notas editoriais entre parênteses são removidas: (Incluído…), (Redação dada…), (Vide…), (Promulgação…), (Regulamento…), e a palavra 'Vigência' das âncoras; espaço antes de pontuação é removido.",
+    "Parágrafos que, depois disso, contêm '(VETADO)', '(Revogado)' ou '(Revogada)' são descartados por inteiro e listados em 'descartados'.",
+    "Recorte: do parágrafo que começa com 'Art. 37.' até o anterior ao que começa com 'Art. 52.'; títulos de capítulo e seção ficam fora.",
+    "Rótulo: 'Art. N', seguido de ', parágrafo único' ou ', § Nº', de ', I' (inciso, romano) e de ', a' (alínea), conforme o início do parágrafo."
+  ],
+  "descartados": [
+    {
+      "texto": "§ 4º (VETADO).",
+      "motivo": "vetado ou revogado"
+    }
+  ],
+  "extrator": "scripts/extrair_lgpd.py",
+  "direitos": "Texto de lei, sem proteção autoral (Lei 9.610/1998, art. 8º, IV)."
+}
