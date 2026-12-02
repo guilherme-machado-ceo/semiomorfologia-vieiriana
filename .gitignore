@@ -36,6 +36,7 @@ env/
 # Output do framework
 output/
 *.png
+!src/semiomorfologia/web/og-panvieira.png
 *.json
 *.md
 !docs/*.md

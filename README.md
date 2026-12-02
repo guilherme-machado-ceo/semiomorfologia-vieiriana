@@ -5,7 +5,7 @@
 >
 > **v3.1.0** — TAP-PAN, CSI, Diálogo com Algoritmos, Grafos Bipartidos, Extensão Quântica e Extratores com Dados Reais
 
-[![Python 3.8+](https://img.shields.io/badge/Python-3.8%2B-blue.svg)](https://www.python.org/downloads/) [![License](https://img.shields.io/badge/License-Semiomorfologica_Vieiriana-green.svg)](LICENSE) [![DOI](https://img.shields.io/badge/DOI-10.5281%2Fzenodo.20367826-blue.svg)](https://doi.org/10.5281/zenodo.20367826) [![Version](https://img.shields.io/badge/version-3.1.0-orange.svg)](https://github.com/guilherme-machado-ceo/semiomorfologia-vieiriana) [![Tests 95](https://img.shields.io/badge/tests-95%20passed-success.svg)](tests/)
+[![Python 3.8+](https://img.shields.io/badge/Python-3.8%2B-blue.svg)](https://www.python.org/downloads/) [![License](https://img.shields.io/badge/License-Semiomorfologica_Vieiriana-green.svg)](LICENSE) [![DOI](https://img.shields.io/badge/DOI-10.5281%2Fzenodo.20367826-blue.svg)](https://doi.org/10.5281/zenodo.20367826) [![Version](https://img.shields.io/badge/version-3.1.0-orange.svg)](https://github.com/guilherme-machado-ceo/semiomorfologia-vieiriana) [![Tests 125](https://img.shields.io/badge/tests-125%20passed-success.svg)](tests/)
 
 ---
 
@@ -237,7 +237,7 @@ Escolha apenas um:
     pip install -e .
 
 Isso instala apenas as dependências essenciais: numpy, scipy, scikit-learn.
-Ocupa ~50 MB de disco e funciona em 4 GB de RAM. Inclui todos os 95 testes,
+Ocupa ~50 MB de disco e funciona em 4 GB de RAM. Inclui todos os 125 testes,
 os 4 extratores com catálogos embutidos, TAP-PAN, CSI, Hylomorphism, MapReduce,
 KMeans, Grafos Bipartidos e Anti-Unificação.
 
@@ -522,7 +522,7 @@ Para equipes que desejam utilizar o framework em projetos de pesquisa:
     pip install -e ".[embeddings]"         # Com embeddings semânticos
     pip install -e ".[all]"                # Completa (embeddings + quantum)
     pip install -e ".[quantum]"            # Módulo quântico experimental
-    python -m pytest tests/ -v             # 95+ passed
+    python -m pytest tests/ -v             # 125 passed
 
 ---
 
@@ -550,7 +550,7 @@ Para equipes que desejam utilizar o framework em projetos de pesquisa:
         qexpand.py                  # EXPAND quântico (superposição)
         qcontract.py                # CONTRACT quântico (interferência)
         grover_locus.py              # Grover search para loci
-    tests/                          # 95 testes (pytest)
+    tests/                          # 125 testes (pytest)
     docs/TEORIA.md                  # Fundamentação teórica completa
     requirements-lite.txt           # Sem torch
 

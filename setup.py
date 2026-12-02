@@ -5,7 +5,7 @@ setup(
     version="3.0.0",
     packages=find_packages(where="src"),
     package_dir={"": "src"},
-    package_data={"semiomorfologia": ["web/*.html", "web/dados/*.json"]},
+    package_data={"semiomorfologia": ["web/*.html", "web/*.png", "web/dados/*.json"]},
     include_package_data=True,
     python_requires=">=3.10",
     install_requires=[
