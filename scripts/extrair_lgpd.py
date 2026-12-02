@@ -100,6 +100,26 @@ def limpar(texto):
     return re.sub(r"\s+([.,;:])", r"\1", texto)
 
 
+def _rotulo(texto, eh_artigo, art, par, inc):
+    """(rótulo ou None, par, inc) do parágrafo, atualizando a posição na hierarquia."""
+    if eh_artigo:
+        return art, par, inc
+    if UNICO.match(texto):
+        return f"{art}, parágrafo único", "parágrafo único", None
+    m = PAR.match(texto)
+    if m:
+        par = f"§ {m.group(1)}º"
+        return f"{art}, {par}", par, None
+    m = INCISO.match(texto)
+    if m:
+        inc = m.group(1)
+        return ", ".join(x for x in (art, par, inc) if x), par, inc
+    m = ALINEA.match(texto)
+    if m:
+        return ", ".join(x for x in (art, par, inc, m.group(1)) if x), par, inc
+    return None, par, inc  # títulos de capítulo e seção
+
+
 def rotular(paragrafos):
     """[(rótulo, texto)] dos arts. PRIMEIRO..ULTIMO; [(texto, motivo)] descartados."""
     linhas, descartados = [], []
@@ -119,24 +139,10 @@ def rotular(paragrafos):
         if DESCARTE.search(texto):
             descartados.append({"texto": texto, "motivo": "vetado ou revogado"})
             continue
-        if m:
-            rotulo = art
-        elif UNICO.match(texto):
-            par, inc = "parágrafo único", None
-            rotulo = f"{art}, {par}"
-        elif PAR.match(texto):
-            par, inc = f"§ {PAR.match(texto).group(1)}º", None
-            rotulo = f"{art}, {par}"
-        elif INCISO.match(texto):
-            inc = INCISO.match(texto).group(1)
-            rotulo = ", ".join(x for x in (art, par, inc) if x)
-        elif ALINEA.match(texto):
-            rotulo = ", ".join(x for x in (art, par, inc, ALINEA.match(texto).group(1)) if x)
-        else:
-            continue  # títulos de capítulo e seção
-        linhas.append((rotulo, texto))
+        rotulo, par, inc = _rotulo(texto, bool(m), art, par, inc)
+        if rotulo:
+            linhas.append((rotulo, texto))
     return linhas, descartados
-
 
 def main(caminho):
     bruto = pathlib.Path(caminho).read_bytes()
