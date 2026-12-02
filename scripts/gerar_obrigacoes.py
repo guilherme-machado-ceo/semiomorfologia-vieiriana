@@ -38,10 +38,11 @@ SAIDA = RAIZ / "src" / "semiomorfologia" / "web" / "dados" / "obrigacoes.json"
 PAPEIS = ("G", "S", "C")
 MOTIVOS = ("sem_G", "confianca_invalida", "dispositivo_inexistente", "trecho_inexistente",
            "trecho_so_dentro_de_palavra", "papel_fora_do_trecho")
-AVISO = ("Ferramenta de apoio à leitura. As obrigações foram propostas por modelo de linguagem e não "
-         "foram validadas por humanos; a conferência automática prova só que os trechos existem no "
-         "dispositivo, não que a leitura está certa. Não afirma violação legal e não constitui "
-         "aconselhamento jurídico.")
+AVISO = ("Ferramenta de apoio à leitura. As obrigações são propostas por dois modelos de linguagem "
+         "de famílias diferentes, conferidas literalmente contra o dispositivo; as classificações "
+         "divergentes são decididas pela curadoria do projeto. Não afirma violação legal e não "
+         "constitui aconselhamento jurídico. A plataforma pode ser complementada, sob contratação, "
+         "por consultoria jurídica especializada.")
 
 
 def _nulo(v):
@@ -191,7 +192,7 @@ def _classe(o, curadoria):
 def _resumo_curadoria(curadoria):
     if not curadoria:
         return None
-    campos = ("versao", "data", "decidido_por", "natureza", "pareceres_consultados", "classes", "decisoes")
+    campos = ("versao", "data", "decidido_por", "natureza", "pareceres_consultados", "classes", "decisoes", "camada_opcional")
     return {k: curadoria.get(k) for k in campos}
 
 

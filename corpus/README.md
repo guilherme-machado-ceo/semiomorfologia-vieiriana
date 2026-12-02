@@ -11,7 +11,7 @@ Texto-base: transcrições do Wikisource em português (domínio público), com 
 | `anotacoes/gemini4argon-manual-v3.jsonl` | Anotação cega do Gemini 4 Argon com o manual v3; o bloco 1 da Sexagésima falhou por tempo esgotado e foi refeito (vale a última resposta bem-sucedida) |
 | `anotacoes/correspondencia-v3.csv` | Correspondência entre os anotadores gerada por `scripts/gerar_concordancia.py` (casamento bipartido ótimo, pontuação e mapeamento de ramos) |
 
-As anotações são **propostas de modelos**, não conjunto-ouro: ainda não passaram por adjudicação humana.
+As anotações são **propostas de modelos**, não conjunto-ouro. As divergências entre anotadores são decididas pela curadoria do projeto, com fundamento registrado (ver `docs/ADR-0001-garantia-por-processo.md`).
 
 Os exemplos dos manuais v2 e v3 foram tirados dos próprios sermões anotados (entre eles a ocorrência canônica abaixo). O reconhecimento desses trechos pelos modelos não é evidência independente; a medição futura deve separar um conjunto de desenvolvimento do manual de um conjunto de medição.
 

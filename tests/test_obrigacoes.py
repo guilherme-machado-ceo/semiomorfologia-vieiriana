@@ -112,7 +112,7 @@ def test_pagina_tem_aba_juridico_sem_em_breve():
     assert "Jurídico" in aba
     assert "em breve" not in aba and "em breve" not in painel
     assert 'id="obrigacoes"' in painel and 'id="f-disp"' in painel
-    assert "não validado por humanos" in painel
+    assert 'id="selo-jur"' in painel and "curadoria" in painel
     assert "não constitui aconselhamento jurídico" in painel
     assert "/static/dados/obrigacoes.json" in html
 
@@ -132,6 +132,6 @@ def test_curadoria_publicada_cobre_as_tres_decisoes():
     publicado = json.loads(G.SAIDA.read_text(encoding="utf-8"))
     c = publicado["curadoria"]
     assert len(c["decisoes"]) == 3
-    assert "não foi revisada por profissional do direito" in c["natureza"].lower()
+    assert "curadoria" in c["natureza"].lower()
     usadas = {o["classe"] for o in publicado["obrigacoes"]}
     assert usadas <= set(c["classes"])

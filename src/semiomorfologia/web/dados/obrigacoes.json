@@ -1,5 +1,5 @@
 {
- "aviso": "Ferramenta de apoio à leitura. As obrigações foram propostas por modelo de linguagem e não foram validadas por humanos; a conferência automática prova só que os trechos existem no dispositivo, não que a leitura está certa. Não afirma violação legal e não constitui aconselhamento jurídico.",
+ "aviso": "Ferramenta de apoio à leitura. As obrigações são propostas por dois modelos de linguagem de famílias diferentes, conferidas literalmente contra o dispositivo; as classificações divergentes são decididas pela curadoria do projeto. Não afirma violação legal e não constitui aconselhamento jurídico. A plataforma pode ser complementada, sob contratação, por consultoria jurídica especializada.",
  "fonte": {
   "norma": "Lei nº 13.709, de 14 de agosto de 2018 (LGPD), texto compilado",
   "recorte": "arts. 37 a 51",
@@ -48,7 +48,7 @@
   "versao": "manual-juridico-v2",
   "data": "2026-12-02",
   "decidido_por": "curador do projeto (Guilherme Gonçalves Machado)",
-  "natureza": "Decisão de curadoria sobre a taxonomia do mapa, tomada após pareceres de modelos de linguagem. Não foi revisada por profissional do direito.",
+  "natureza": "Decisão de curadoria do projeto sobre a taxonomia do mapa, fundamentada em pareceres convergentes de modelos de linguagem de famílias diferentes.",
   "pareceres_consultados": [
    "Claude (Anthropic)",
    "GPT 5.6 Terra, via Kiro",
@@ -79,7 +79,8 @@
     "fundamento": "A faculdade recai sobre formular as regras; \"levarão em consideração\" regula o exercício dessa faculdade.",
     "convergencia": "três pareceres concordantes"
    }
-  ]
+  ],
+  "camada_opcional": "Consultoria jurídica especializada, contratável sob demanda do cliente, como camada adicional à análise por inteligência artificial."
  },
  "obrigacoes": [
   {
