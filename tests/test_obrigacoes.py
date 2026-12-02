@@ -18,10 +18,16 @@ CORPUS = "\n".join([
 DISPOSITIVOS = G.ler_corpus(CORPUS)
 
 
-def _obr(dispositivo="Art. 48", G_="deverá comunicar", S="O controlador", C=None, trechos=None, confianca=0.9):
-    t = {"G": G_, "S": S, "C": C}
-    t.update(trechos or {})
-    return {"id": "t", "dispositivo": dispositivo, "G": G_, "S": S, "C": C, "trechos": t, "confianca": confianca}
+PADRAO = {"dispositivo": "Art. 48", "G_": "deverá comunicar", "S": "O controlador", "C": None,
+          "trechos": None, "confianca": 0.9}
+
+
+def _obr(**campos):
+    c = {**PADRAO, **campos}
+    t = {"G": c["G_"], "S": c["S"], "C": c["C"]}
+    t.update(c["trechos"] or {})
+    return {"id": "t", "dispositivo": c["dispositivo"], "G": c["G_"], "S": c["S"], "C": c["C"],
+            "trechos": t, "confianca": c["confianca"]}
 
 
 def test_aceita_trecho_literal_no_dispositivo():
