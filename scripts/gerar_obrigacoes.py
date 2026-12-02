@@ -32,6 +32,7 @@ RAIZ = pathlib.Path(__file__).resolve().parents[1]
 JURIDICO = RAIZ / "corpus" / "juridico"
 CORPUS = JURIDICO / "lgpd-arts-37-51.txt"
 FONTE = JURIDICO / "fonte.json"
+CURADORIA = JURIDICO / "curadoria" / "curadoria.json"
 ANOTACOES = JURIDICO / "anotacoes"
 SAIDA = RAIZ / "src" / "semiomorfologia" / "web" / "dados" / "obrigacoes.json"
 PAPEIS = ("G", "S", "C")
@@ -139,6 +140,7 @@ def _aceita(o, anotador, pos):
         "trechos": {p: _nulo(o["trechos"].get(p)) for p in PAPEIS},
         "posicoes": pos,
         "confianca": o["confianca"],
+        "tipo": o.get("tipo"),
         "validacao_humana": False,
     }
 
@@ -181,11 +183,25 @@ def _auditoria(brutas, aceitas, descartes):
     }
 
 
-def gerar(corpus_txt, fonte, anotacoes):
+def _classe(o, curadoria):
+    """Classe publicada: decisão do curador para o dispositivo, senão "dever"."""
+    return (curadoria or {}).get("classe_por_dispositivo", {}).get(o["dispositivo"], "dever")
+
+
+def _resumo_curadoria(curadoria):
+    if not curadoria:
+        return None
+    campos = ("versao", "data", "decidido_por", "natureza", "pareceres_consultados", "classes", "decisoes")
+    return {k: curadoria.get(k) for k in campos}
+
+
+def gerar(corpus_txt, fonte, anotacoes, curadoria=None):
     """anotacoes: [(nome_do_arquivo, documento)] em qualquer ordem."""
     dispositivos = ler_corpus(corpus_txt)
     ordem = {r: i for i, r in enumerate(dispositivos)}
     aceitas, descartes, brutas = _classificar(anotacoes, dispositivos)
+    for o in aceitas:
+        o["classe"] = _classe(o, curadoria)
     aceitas.sort(key=lambda x: (ordem[x["dispositivo"]], x["posicoes"]["G"][0], x["id"]))
     usados = {o["dispositivo"] for o in aceitas}
     return {
@@ -193,6 +209,7 @@ def gerar(corpus_txt, fonte, anotacoes):
         "fonte": _fonte(fonte, corpus_txt),
         "auditoria": _auditoria(brutas, aceitas, descartes),
         "dispositivos": {r: t for r, t in dispositivos.items() if r in usados},
+        "curadoria": _resumo_curadoria(curadoria),
         "obrigacoes": aceitas,
     }
 
@@ -201,7 +218,8 @@ def main():
     fonte = json.loads(FONTE.read_text(encoding="utf-8"))
     anotacoes = [(p.name, json.loads(p.read_text(encoding="utf-8")))
                  for p in sorted(ANOTACOES.glob("*.json"))]
-    dados = gerar(corpus_txt, fonte, anotacoes)
+    curadoria = json.loads(CURADORIA.read_text(encoding="utf-8")) if CURADORIA.exists() else None
+    dados = gerar(corpus_txt, fonte, anotacoes, curadoria)
     SAIDA.write_bytes((json.dumps(dados, ensure_ascii=False, indent=1) + "\n").encode("utf-8"))
     a = dados["auditoria"]
     print(f"{a['brutas']} brutas, {a['aceitas']} aceitas, {a['descartadas']} descartadas "
