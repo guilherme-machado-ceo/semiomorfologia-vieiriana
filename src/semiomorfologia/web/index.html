@@ -142,7 +142,7 @@ th{color:var(--suave);font-weight:600}
     <span class="conta" id="conta-jur" aria-live="polite"></span>
   </div>
   <p class="legenda">No texto do dispositivo, os trechos de <mark class="g">G</mark>, <mark class="s">S</mark> e <mark class="c">C</mark> aparecem destacados. "—" indica que o dispositivo não diz quem cumpre ou não traz condição ou prazo; nada foi completado.</p>
-  <div class="rolagem"><table id="obrigacoes"><thead><tr><th>Dispositivo</th><th>G (dever)</th><th>S (quem cumpre)</th><th>C (condição ou prazo)</th><th>Trecho literal</th><th>Confiança declarada</th></tr></thead><tbody></tbody></table></div>
+  <div class="rolagem"><table id="obrigacoes"><thead><tr><th>Dispositivo</th><th>G (dever)</th><th>S (quem cumpre)</th><th>C (condição ou prazo)</th><th>Trecho literal</th><th>Confiança declarada</th><th>Anotador</th></tr></thead><tbody></tbody></table></div>
   <div class="prosa" id="jur-trilha"></div>
 </section>
 
@@ -326,7 +326,7 @@ function marcarTrecho(texto,pos){
 }
 function obrigacoes(){
   const f=$("#f-disp").value,o=J.obrigacoes.filter(x=>!f||x.dispositivo===f),traco=v=>v==null?"—":esc(v);
-  $("#obrigacoes tbody").innerHTML=o.map(x=>`<tr><td>${esc(x.dispositivo)}</td><td>${esc(x.G)}</td><td>${traco(x.S)}</td><td>${traco(x.C)}</td><td style="font:14px/1.5 var(--serif)">${marcarTrecho(J.dispositivos[x.dispositivo],x.posicoes)}</td><td>${esc(x.confianca)}</td></tr>`).join("")||`<tr><td colspan="6">Nenhuma obrigação neste filtro.</td></tr>`;
+  $("#obrigacoes tbody").innerHTML=o.map(x=>`<tr><td>${esc(x.dispositivo)}</td><td>${esc(x.G)}</td><td>${traco(x.S)}</td><td>${traco(x.C)}</td><td style="font:14px/1.5 var(--serif)">${marcarTrecho(J.dispositivos[x.dispositivo],x.posicoes)}</td><td>${esc(x.confianca)}</td><td>${esc(x.anotador)}</td></tr>`).join("")||`<tr><td colspan="7">Nenhuma obrigação neste filtro.</td></tr>`;
   $("#conta-jur").textContent=`${o.length} de ${J.obrigacoes.length} obrigações`;
 }
 function trilhaJuridico(){
@@ -343,8 +343,8 @@ fetch("/static/dados/obrigacoes.json").then(r=>{if(!r.ok)throw new Error("HTTP "
     [...new Set(J.obrigacoes.map(x=>x.dispositivo))].forEach(v=>$("#f-disp").insertAdjacentHTML("beforeend",`<option>${esc(v)}</option>`));
     $("#f-disp").addEventListener("change",obrigacoes);
     obrigacoes();trilhaJuridico();
-  }catch(e){console.error(e);$("#obrigacoes tbody").innerHTML=`<tr><td colspan="6">Os dados foram carregados, mas houve um erro ao montar a tabela.</td></tr>`;}
-}).catch(e=>{console.error(e);$("#obrigacoes tbody").innerHTML=`<tr><td colspan="6">Não foi possível carregar as obrigações.</td></tr>`;});
+  }catch(e){console.error(e);$("#obrigacoes tbody").innerHTML=`<tr><td colspan="7">Os dados foram carregados, mas houve um erro ao montar a tabela.</td></tr>`;}
+}).catch(e=>{console.error(e);$("#obrigacoes tbody").innerHTML=`<tr><td colspan="7">Não foi possível carregar as obrigações.</td></tr>`;});
 </script>
 </body>
 </html>

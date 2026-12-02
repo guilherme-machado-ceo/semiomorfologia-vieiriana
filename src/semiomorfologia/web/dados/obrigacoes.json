@@ -10,8 +10,8 @@
   "sha256_confere": true
  },
  "auditoria": {
-  "brutas": 18,
-  "aceitas": 18,
+  "brutas": 33,
+  "aceitas": 33,
   "descartadas": 0,
   "descartadas_por_motivo": {
    "sem_G": 0,
@@ -42,7 +42,8 @@
   "Art. 48, § 1º": "§ 1º A comunicação será feita em prazo razoável, conforme definido pela autoridade nacional, e deverá mencionar, no mínimo:",
   "Art. 49": "Art. 49. Os sistemas utilizados para o tratamento de dados pessoais devem ser estruturados de forma a atender aos requisitos de segurança, aos padrões de boas práticas e de governança e aos princípios gerais previstos nesta Lei e às demais normas regulamentares.",
   "Art. 50, § 1º": "§ 1º Ao estabelecer regras de boas práticas, o controlador e o operador levarão em consideração, em relação ao tratamento e aos dados, a natureza, o escopo, a finalidade e a probabilidade e a gravidade dos riscos e dos benefícios decorrentes de tratamento de dados do titular.",
-  "Art. 50, § 3º": "§ 3º As regras de boas práticas e de governança deverão ser publicadas e atualizadas periodicamente e poderão ser reconhecidas e divulgadas pela autoridade nacional."
+  "Art. 50, § 3º": "§ 3º As regras de boas práticas e de governança deverão ser publicadas e atualizadas periodicamente e poderão ser reconhecidas e divulgadas pela autoridade nacional.",
+  "Art. 51": "Art. 51. A autoridade nacional estimulará a adoção de padrões técnicos que facilitem o controle pelos titulares dos seus dados pessoais."
  },
  "obrigacoes": [
   {
@@ -71,6 +72,31 @@
    "validacao_humana": false
   },
   {
+   "id": "gpt-5.6-terra:o01",
+   "anotador": "gpt-5.6-terra",
+   "dispositivo": "Art. 37",
+   "G": "devem manter",
+   "S": "O controlador e o operador",
+   "C": null,
+   "trechos": {
+    "G": "devem manter",
+    "S": "O controlador e o operador",
+    "C": null
+   },
+   "posicoes": {
+    "G": [
+     36,
+     48
+    ],
+    "S": [
+     9,
+     35
+    ]
+   },
+   "confianca": 0.99,
+   "validacao_humana": false
+  },
+  {
    "id": "claude-opus55:o02",
    "anotador": "claude-opus55",
    "dispositivo": "Art. 38, parágrafo único",
@@ -93,6 +119,35 @@
     ]
    },
    "confianca": 0.6,
+   "validacao_humana": false
+  },
+  {
+   "id": "gpt-5.6-terra:o02",
+   "anotador": "gpt-5.6-terra",
+   "dispositivo": "Art. 38, parágrafo único",
+   "G": "deverá conter",
+   "S": "o relatório",
+   "C": "no mínimo",
+   "trechos": {
+    "G": "deverá conter",
+    "S": "o relatório",
+    "C": "no mínimo"
+   },
+   "posicoes": {
+    "G": [
+     73,
+     86
+    ],
+    "S": [
+     61,
+     72
+    ],
+    "C": [
+     88,
+     97
+    ]
+   },
+   "confianca": 0.99,
    "validacao_humana": false
   },
   {
@@ -125,6 +180,35 @@
    "validacao_humana": false
   },
   {
+   "id": "gpt-5.6-terra:o03",
+   "anotador": "gpt-5.6-terra",
+   "dispositivo": "Art. 39",
+   "G": "deverá realizar",
+   "S": "O operador",
+   "C": "segundo as instruções fornecidas pelo controlador",
+   "trechos": {
+    "G": "deverá realizar",
+    "S": "O operador",
+    "C": "segundo as instruções fornecidas pelo controlador"
+   },
+   "posicoes": {
+    "G": [
+     20,
+     35
+    ],
+    "S": [
+     9,
+     19
+    ],
+    "C": [
+     49,
+     98
+    ]
+   },
+   "confianca": 0.99,
+   "validacao_humana": false
+  },
+  {
    "id": "claude-opus55:o04",
    "anotador": "claude-opus55",
    "dispositivo": "Art. 41",
@@ -150,6 +234,31 @@
    "validacao_humana": false
   },
   {
+   "id": "gpt-5.6-terra:o04",
+   "anotador": "gpt-5.6-terra",
+   "dispositivo": "Art. 41",
+   "G": "deverá indicar",
+   "S": "O controlador",
+   "C": null,
+   "trechos": {
+    "G": "deverá indicar",
+    "S": "O controlador",
+    "C": null
+   },
+   "posicoes": {
+    "G": [
+     23,
+     37
+    ],
+    "S": [
+     9,
+     22
+    ]
+   },
+   "confianca": 0.99,
+   "validacao_humana": false
+  },
+  {
    "id": "claude-opus55:o05",
    "anotador": "claude-opus55",
    "dispositivo": "Art. 41, § 1º",
@@ -172,6 +281,35 @@
     ]
    },
    "confianca": 0.75,
+   "validacao_humana": false
+  },
+  {
+   "id": "gpt-5.6-terra:o05",
+   "anotador": "gpt-5.6-terra",
+   "dispositivo": "Art. 41, § 1º",
+   "G": "deverão ser divulgadas",
+   "S": "A identidade e as informações de contato do encarregado",
+   "C": "publicamente, de forma clara e objetiva, preferencialmente no sítio eletrônico do controlador",
+   "trechos": {
+    "G": "deverão ser divulgadas",
+    "S": "A identidade e as informações de contato do encarregado",
+    "C": "publicamente, de forma clara e objetiva, preferencialmente no sítio eletrônico do controlador"
+   },
+   "posicoes": {
+    "G": [
+     61,
+     83
+    ],
+    "S": [
+     5,
+     60
+    ],
+    "C": [
+     84,
+     177
+    ]
+   },
+   "confianca": 0.98,
    "validacao_humana": false
   },
   {
@@ -201,6 +339,35 @@
     ]
    },
    "confianca": 0.85,
+   "validacao_humana": false
+  },
+  {
+   "id": "gpt-5.6-terra:o06",
+   "anotador": "gpt-5.6-terra",
+   "dispositivo": "Art. 42",
+   "G": "é obrigado a repará-lo",
+   "S": "O controlador ou o operador",
+   "C": "em violação à legislação de proteção de dados pessoais",
+   "trechos": {
+    "G": "é obrigado a repará-lo",
+    "S": "O controlador ou o operador",
+    "C": "em violação à legislação de proteção de dados pessoais"
+   },
+   "posicoes": {
+    "G": [
+     231,
+     253
+    ],
+    "S": [
+     9,
+     36
+    ],
+    "C": [
+     175,
+     229
+    ]
+   },
+   "confianca": 0.98,
    "validacao_humana": false
   },
   {
@@ -316,6 +483,31 @@
    "validacao_humana": false
   },
   {
+   "id": "gpt-5.6-terra:o07",
+   "anotador": "gpt-5.6-terra",
+   "dispositivo": "Art. 46",
+   "G": "devem adotar",
+   "S": "Os agentes de tratamento",
+   "C": null,
+   "trechos": {
+    "G": "devem adotar",
+    "S": "Os agentes de tratamento",
+    "C": null
+   },
+   "posicoes": {
+    "G": [
+     34,
+     46
+    ],
+    "S": [
+     9,
+     33
+    ]
+   },
+   "confianca": 0.99,
+   "validacao_humana": false
+  },
+  {
    "id": "claude-opus55:o11",
    "anotador": "claude-opus55",
    "dispositivo": "Art. 46, § 2º",
@@ -338,6 +530,35 @@
     ]
    },
    "confianca": 0.75,
+   "validacao_humana": false
+  },
+  {
+   "id": "gpt-5.6-terra:o08",
+   "anotador": "gpt-5.6-terra",
+   "dispositivo": "Art. 46, § 2º",
+   "G": "deverão ser observadas",
+   "S": "As medidas de que trata o caput deste artigo",
+   "C": "desde a fase de concepção do produto ou do serviço até a sua execução",
+   "trechos": {
+    "G": "deverão ser observadas",
+    "S": "As medidas de que trata o caput deste artigo",
+    "C": "desde a fase de concepção do produto ou do serviço até a sua execução"
+   },
+   "posicoes": {
+    "G": [
+     50,
+     72
+    ],
+    "S": [
+     5,
+     49
+    ],
+    "C": [
+     73,
+     142
+    ]
+   },
+   "confianca": 0.99,
    "validacao_humana": false
   },
   {
@@ -370,6 +591,35 @@
    "validacao_humana": false
   },
   {
+   "id": "gpt-5.6-terra:o09",
+   "anotador": "gpt-5.6-terra",
+   "dispositivo": "Art. 47",
+   "G": "obriga-se a garantir",
+   "S": "Os agentes de tratamento ou qualquer outra pessoa que intervenha em uma das fases do tratamento",
+   "C": "mesmo após o seu término",
+   "trechos": {
+    "G": "obriga-se a garantir",
+    "S": "Os agentes de tratamento ou qualquer outra pessoa que intervenha em uma das fases do tratamento",
+    "C": "mesmo após o seu término"
+   },
+   "posicoes": {
+    "G": [
+     105,
+     125
+    ],
+    "S": [
+     9,
+     104
+    ],
+    "C": [
+     202,
+     226
+    ]
+   },
+   "confianca": 0.98,
+   "validacao_humana": false
+  },
+  {
    "id": "claude-opus55:o13",
    "anotador": "claude-opus55",
    "dispositivo": "Art. 48",
@@ -396,6 +646,35 @@
     ]
    },
    "confianca": 0.85,
+   "validacao_humana": false
+  },
+  {
+   "id": "gpt-5.6-terra:o10",
+   "anotador": "gpt-5.6-terra",
+   "dispositivo": "Art. 48",
+   "G": "deverá comunicar",
+   "S": "O controlador",
+   "C": "a ocorrência de incidente de segurança que possa acarretar risco ou dano relevante aos titulares",
+   "trechos": {
+    "G": "deverá comunicar",
+    "S": "O controlador",
+    "C": "a ocorrência de incidente de segurança que possa acarretar risco ou dano relevante aos titulares"
+   },
+   "posicoes": {
+    "G": [
+     23,
+     39
+    ],
+    "S": [
+     9,
+     22
+    ],
+    "C": [
+     75,
+     171
+    ]
+   },
+   "confianca": 0.99,
    "validacao_humana": false
   },
   {
@@ -449,6 +728,35 @@
    "validacao_humana": false
   },
   {
+   "id": "gpt-5.6-terra:o11",
+   "anotador": "gpt-5.6-terra",
+   "dispositivo": "Art. 48, § 1º",
+   "G": "deverá mencionar",
+   "S": "A comunicação",
+   "C": "no mínimo",
+   "trechos": {
+    "G": "deverá mencionar",
+    "S": "A comunicação",
+    "C": "no mínimo"
+   },
+   "posicoes": {
+    "G": [
+     95,
+     111
+    ],
+    "S": [
+     5,
+     18
+    ],
+    "C": [
+     113,
+     122
+    ]
+   },
+   "confianca": 0.98,
+   "validacao_humana": false
+  },
+  {
    "id": "claude-opus55:o16",
    "anotador": "claude-opus55",
    "dispositivo": "Art. 49",
@@ -471,6 +779,35 @@
     ]
    },
    "confianca": 0.7,
+   "validacao_humana": false
+  },
+  {
+   "id": "gpt-5.6-terra:o12",
+   "anotador": "gpt-5.6-terra",
+   "dispositivo": "Art. 49",
+   "G": "devem ser estruturados",
+   "S": "Os sistemas utilizados para o tratamento de dados pessoais",
+   "C": "de forma a atender aos requisitos de segurança, aos padrões de boas práticas e de governança e aos princípios gerais previstos nesta Lei e às demais normas regulamentares",
+   "trechos": {
+    "G": "devem ser estruturados",
+    "S": "Os sistemas utilizados para o tratamento de dados pessoais",
+    "C": "de forma a atender aos requisitos de segurança, aos padrões de boas práticas e de governança e aos princípios gerais previstos nesta Lei e às demais normas regulamentares"
+   },
+   "posicoes": {
+    "G": [
+     68,
+     90
+    ],
+    "S": [
+     9,
+     67
+    ],
+    "C": [
+     91,
+     261
+    ]
+   },
+   "confianca": 0.98,
    "validacao_humana": false
   },
   {
@@ -503,6 +840,35 @@
    "validacao_humana": false
   },
   {
+   "id": "gpt-5.6-terra:o13",
+   "anotador": "gpt-5.6-terra",
+   "dispositivo": "Art. 50, § 1º",
+   "G": "levarão em consideração",
+   "S": "o controlador e o operador",
+   "C": "Ao estabelecer regras de boas práticas",
+   "trechos": {
+    "G": "levarão em consideração",
+    "S": "o controlador e o operador",
+    "C": "Ao estabelecer regras de boas práticas"
+   },
+   "posicoes": {
+    "G": [
+     72,
+     95
+    ],
+    "S": [
+     45,
+     71
+    ],
+    "C": [
+     5,
+     43
+    ]
+   },
+   "confianca": 0.96,
+   "validacao_humana": false
+  },
+  {
    "id": "claude-opus55:o18",
    "anotador": "claude-opus55",
    "dispositivo": "Art. 50, § 3º",
@@ -521,6 +887,60 @@
     ]
    },
    "confianca": 0.7,
+   "validacao_humana": false
+  },
+  {
+   "id": "gpt-5.6-terra:o14",
+   "anotador": "gpt-5.6-terra",
+   "dispositivo": "Art. 50, § 3º",
+   "G": "deverão ser publicadas e atualizadas",
+   "S": "As regras de boas práticas e de governança",
+   "C": "periodicamente",
+   "trechos": {
+    "G": "deverão ser publicadas e atualizadas",
+    "S": "As regras de boas práticas e de governança",
+    "C": "periodicamente"
+   },
+   "posicoes": {
+    "G": [
+     48,
+     84
+    ],
+    "S": [
+     5,
+     47
+    ],
+    "C": [
+     85,
+     99
+    ]
+   },
+   "confianca": 0.99,
+   "validacao_humana": false
+  },
+  {
+   "id": "gpt-5.6-terra:o15",
+   "anotador": "gpt-5.6-terra",
+   "dispositivo": "Art. 51",
+   "G": "estimulará a adoção",
+   "S": "A autoridade nacional",
+   "C": null,
+   "trechos": {
+    "G": "estimulará a adoção",
+    "S": "A autoridade nacional",
+    "C": null
+   },
+   "posicoes": {
+    "G": [
+     31,
+     50
+    ],
+    "S": [
+     9,
+     30
+    ]
+   },
+   "confianca": 0.97,
    "validacao_humana": false
   }
  ]
