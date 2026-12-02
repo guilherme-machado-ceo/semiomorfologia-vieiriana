@@ -154,6 +154,99 @@ def _janelas(texto, S, C, Gf):
     return jan[:MAX_JANELAS] or None
 
 
+FORA_DE_ORDEM = 10 ** 6  # custo de voltar no texto: só se não houver caminho em ordem
+
+
+def _preparar_ramo(texto, r, problemas):
+    """Normaliza um ramo, registra problemas de forma e devolve (dados, candidatas)."""
+    S, C, Gf = (r.get("S") or "").strip(), (r.get("C") or "").strip(), _nulo(r.get("G_forma"))
+    Gf = Gf.strip() if isinstance(Gf, str) else Gf
+    elidido = bool(r.get("G_elidido"))
+    if elidido == bool(Gf):
+        problemas.append("elipse_inconsistente")
+    if not S or not C:
+        problemas.append("ramo_incompleto")
+    jan = _janelas(texto, S, C, Gf)
+    if jan is None:
+        problemas.append("nao_literal")
+        jan = []
+    dados = {"S": S, "C": C, "G_elidido": elidido, "G_forma": Gf,
+             "S_referente": r.get("S_referente"), "C_funcao": r.get("C_funcao")}
+    return dados, jan
+
+
+def _passo(anterior, atual):
+    """Custo de ir da janela `anterior` (ramo i-1) à janela `atual` (ramo i)."""
+    em_ordem = atual[0] >= anterior[0] and (atual[0], atual[1]) != (anterior[0], anterior[1])
+    if em_ordem:
+        return max(0, atual[0] - anterior[1])
+    return FORA_DE_ORDEM + abs(atual[0] - anterior[0])
+
+
+def _melhor_antecessor(custo_ant, cands_ant, w):
+    """Índice e custo do melhor antecessor de `w` (primeiro mínimo, como antes)."""
+    melhor, k_m = None, None
+    for k, v in enumerate(cands_ant):
+        c = custo_ant[k] + _passo(v, w)
+        if melhor is None or c < melhor:
+            melhor, k_m = c, k
+    return melhor, k_m
+
+
+def _escolher_janelas(cands):
+    """Programação dinâmica: uma janela por ramo, na ordem do texto, com extensão total mínima.
+
+    Devolve (escolha por ramo, fora_de_ordem). Sem candidatas para algum ramo,
+    nenhuma janela é escolhida.
+    """
+    escolha = [None] * len(cands)
+    if not cands or not all(cands):
+        return escolha, False
+    custo = [[w[1] - w[0] for w in cands[0]]]
+    veio = [[None] * len(cands[0])]
+    for i in range(1, len(cands)):
+        linha, de = [], []
+        for w in cands[i]:
+            melhor, k_m = _melhor_antecessor(custo[i - 1], cands[i - 1], w)
+            linha.append(melhor + (w[1] - w[0]))
+            de.append(k_m)
+        custo.append(linha)
+        veio.append(de)
+    j = min(range(len(custo[-1])), key=lambda k: custo[-1][k])
+    fora_de_ordem = custo[-1][j] >= FORA_DE_ORDEM
+    for i in range(len(cands) - 1, -1, -1):
+        escolha[i] = cands[i][j]
+        j = veio[i][j]
+    return escolha, fora_de_ordem
+
+
+def _ramo_posicionado(d, w, problemas):
+    """Ramo com as posições da janela escolhida; sinaliza dispersão e sobreposição."""
+    ramo = {**d, "S_pos": list(w[2]) if w and w[2] else None,
+            "C_pos": list(w[3]) if w and w[3] else None,
+            "G_pos": list(w[4]) if w and w[4] else None}
+    if w and w[1] - w[0] > MAX_RAMO:
+        problemas.append("ramo_disperso")
+    tr = sorted(p for p in (ramo["S_pos"], ramo["C_pos"], ramo["G_pos"]) if p)
+    if any(x[1] > y[0] for x, y in zip(tr, tr[1:])):
+        problemas.append("trechos_sobrepostos")
+    return ramo
+
+
+def _posicao_G(texto, G, ramos, problemas):
+    """Posição de G: a de algum ramo ou, se G só aparece fora deles (antecedente),
+    a ocorrência mais próxima da estrutura."""
+    g_pos = next((r["G_pos"] for r in ramos if r["G_pos"]), None)
+    if g_pos is not None or not G:
+        return g_pos
+    ini = min((p[0] for r in ramos for p in (r["S_pos"], r["C_pos"]) if p), default=0)
+    occ = _ocorrencias(texto, G)
+    if not occ:
+        problemas.append("nao_literal")
+        return None
+    return list(min(occ, key=lambda o: abs(o[0] - ini)))
+
+
 def _localizar(texto, e):
     """Ancora cada ramo na janela contígua mais compacta que contém S, C e G_forma.
 
@@ -163,68 +256,17 @@ def _localizar(texto, e):
     """
     problemas, dados, cands = [], [], []
     for r in e.get("ramos", []):
-        S, C, Gf = (r.get("S") or "").strip(), (r.get("C") or "").strip(), _nulo(r.get("G_forma"))
-        Gf = Gf.strip() if isinstance(Gf, str) else Gf
-        elidido = bool(r.get("G_elidido"))
-        if elidido == bool(Gf):
-            problemas.append("elipse_inconsistente")
-        if not S or not C:
-            problemas.append("ramo_incompleto")
-        jan = _janelas(texto, S, C, Gf)
-        if jan is None:
-            problemas.append("nao_literal")
-            jan = []
-        dados.append({"S": S, "C": C, "G_elidido": elidido, "G_forma": Gf,
-                      "S_referente": r.get("S_referente"), "C_funcao": r.get("C_funcao")})
+        d, jan = _preparar_ramo(texto, r, problemas)
+        dados.append(d)
         cands.append(jan)
 
-    escolha = [None] * len(cands)
-    if cands and all(cands):
-        FORA = 10 ** 6  # custo de voltar no texto: só se não houver caminho em ordem
-        custo = [[w[1] - w[0] for w in cands[0]]]
-        veio = [[None] * len(cands[0])]
-        for i in range(1, len(cands)):
-            linha, de = [], []
-            for w in cands[i]:
-                melhor, k_m = None, None
-                for k, v in enumerate(cands[i - 1]):
-                    em_ordem = w[0] >= v[0] and (w[0], w[1]) != (v[0], v[1])
-                    passo = max(0, w[0] - v[1]) if em_ordem else FORA + abs(w[0] - v[0])
-                    c = custo[i - 1][k] + passo
-                    if melhor is None or c < melhor:
-                        melhor, k_m = c, k
-                linha.append(melhor + (w[1] - w[0]))
-                de.append(k_m)
-            custo.append(linha)
-            veio.append(de)
-        j = min(range(len(custo[-1])), key=lambda k: custo[-1][k])
-        if custo[-1][j] >= FORA:
-            problemas.append("posicao_fora_de_ordem")
-        for i in range(len(cands) - 1, -1, -1):
-            escolha[i] = cands[i][j]
-            j = veio[i][j]
-
-    ramos = []
-    for d, w in zip(dados, escolha):
-        ramos.append({**d, "S_pos": list(w[2]) if w and w[2] else None,
-                      "C_pos": list(w[3]) if w and w[3] else None,
-                      "G_pos": list(w[4]) if w and w[4] else None})
-        if w and w[1] - w[0] > MAX_RAMO:
-            problemas.append("ramo_disperso")
-        tr = sorted(p for p in (ramos[-1]["S_pos"], ramos[-1]["C_pos"], ramos[-1]["G_pos"]) if p)
-        if any(x[1] > y[0] for x, y in zip(tr, tr[1:])):
-            problemas.append("trechos_sobrepostos")
+    escolha, fora_de_ordem = _escolher_janelas(cands)
+    if fora_de_ordem:
+        problemas.append("posicao_fora_de_ordem")
+    ramos = [_ramo_posicionado(d, w, problemas) for d, w in zip(dados, escolha)]
 
     G = (e.get("G") or "").strip()
-    g_pos = next((r["G_pos"] for r in ramos if r["G_pos"]), None)
-    if g_pos is None and G:
-        # G só aparece fora dos ramos (antecedente): a ocorrência mais próxima da estrutura
-        ini = min((p[0] for r in ramos for p in (r["S_pos"], r["C_pos"]) if p), default=0)
-        occ = _ocorrencias(texto, G)
-        if occ:
-            g_pos = list(min(occ, key=lambda o: abs(o[0] - ini)))
-        else:
-            problemas.append("nao_literal")
+    g_pos = _posicao_G(texto, G, ramos, problemas)
     if not any(r["G_forma"] for r in ramos):
         problemas.append("sem_G_explicito")
     if g_pos and G and texto[g_pos[0]:g_pos[1]].lower() != G.lower():
@@ -247,12 +289,59 @@ def _kwic(texto, pos):
     return ("…" if i > CONTEXTO else "") + esq, texto[i:f], dir_ + ("…" if f + CONTEXTO < len(texto) else "")
 
 
+def _numero(v):
+    """True para int/float que não seja bool."""
+    return isinstance(v, (int, float)) and not isinstance(v, bool)
+
+
+def _auditoria_vazia():
+    return {"estruturas_brutas": 0, "nao_literais_descartadas": 0,
+            "paragrafo_desconhecido": 0, "rejeitadas_pelo_anotador": 0,
+            "menos_de_dois_ramos": 0, "com_alerta": 0,
+            **{a: 0 for a in ALERTAS}, "blocos_sem_resposta": 0}
+
+
+def _motivo_descarte(e, paragrafos):
+    """Chave da auditoria que descarta a estrutura antes da localização, ou None."""
+    if e.get("paragrafo_id") not in paragrafos:
+        return "paragrafo_desconhecido"
+    conf = e.get("confianca")
+    if _numero(conf) and conf <= 0:
+        # o próprio anotador declarou confiança zero (falso positivo descartado)
+        return "rejeitadas_pelo_anotador"
+    if len(e.get("ramos") or []) < 2:
+        return "menos_de_dois_ramos"
+    return None
+
+
+def _registrar_alertas(auditoria, problemas):
+    for p in ALERTAS:
+        if p in problemas:
+            auditoria[p] += 1
+    auditoria["com_alerta"] += bool(problemas)
+
+
+def _estrutura_valida(modelo, indice, e, texto, ramos, g_pos, problemas):
+    """Registro de uma estrutura aceita, com contexto KWIC e extensão."""
+    conf = e.get("confianca")
+    esq, chave, dir_ = _kwic(texto, g_pos)
+    registro = {
+        "id": f"{modelo}-{indice:03d}", "modelo": modelo,
+        "paragrafo_id": e.get("paragrafo_id"),
+        "categoria": e.get("categoria") if e.get("categoria") in ("nuclear", "expandido") else "expandido",
+        "G": e.get("G") or "", "G_lema": e.get("G_lema") or "", "G_pos": g_pos,
+        "ramos": ramos,
+        "confianca": conf if _numero(conf) else None,
+        "justificativa": e.get("justificativa"), "alertas": list(problemas),
+        "esquerda": esq, "chave": chave, "direita": dir_,
+    }
+    registro["extensao"] = _extensao(registro)
+    return registro
+
+
 def _estruturas(modelo, caminho, paragrafos):
     """Valida e posiciona as estruturas de um modelo."""
-    validas, auditoria = [], {"estruturas_brutas": 0, "nao_literais_descartadas": 0,
-                              "paragrafo_desconhecido": 0, "rejeitadas_pelo_anotador": 0,
-                              "menos_de_dois_ramos": 0, "com_alerta": 0,
-                              **{a: 0 for a in ALERTAS}, "blocos_sem_resposta": 0}
+    validas, auditoria = [], _auditoria_vazia()
     sem_resposta = set()
     for ok, r in _ler(caminho):
         if not ok:
@@ -261,39 +350,18 @@ def _estruturas(modelo, caminho, paragrafos):
             continue
         for e in (r.get("anotacao") or {}).get("estruturas", []):
             auditoria["estruturas_brutas"] += 1
-            pid = e.get("paragrafo_id")
-            if pid not in paragrafos:
-                auditoria["paragrafo_desconhecido"] += 1
+            motivo = _motivo_descarte(e, paragrafos)
+            if motivo:
+                auditoria[motivo] += 1
                 continue
-            conf = e.get("confianca")
-            if isinstance(conf, (int, float)) and not isinstance(conf, bool) and conf <= 0:
-                # o próprio anotador declarou confiança zero (falso positivo descartado)
-                auditoria["rejeitadas_pelo_anotador"] += 1
-                continue
-            if len(e.get("ramos") or []) < 2:
-                auditoria["menos_de_dois_ramos"] += 1
-                continue
-            texto = paragrafos[pid]["texto"]
+            texto = paragrafos[e["paragrafo_id"]]["texto"]
             ramos, g_pos, problemas = _localizar(texto, e)
             if "nao_literal" in problemas:
                 auditoria["nao_literais_descartadas"] += 1
                 continue
-            for p in ALERTAS:
-                if p in problemas:
-                    auditoria[p] += 1
-            auditoria["com_alerta"] += bool(problemas)
-            esq, chave, dir_ = _kwic(texto, g_pos)
-            validas.append({
-                "id": f"{modelo}-{len(validas) + 1:03d}", "modelo": modelo,
-                "paragrafo_id": pid,
-                "categoria": e.get("categoria") if e.get("categoria") in ("nuclear", "expandido") else "expandido",
-                "G": e.get("G") or "", "G_lema": e.get("G_lema") or "", "G_pos": g_pos,
-                "ramos": ramos,
-                "confianca": conf if isinstance(conf, (int, float)) and not isinstance(conf, bool) else None,
-                "justificativa": e.get("justificativa"), "alertas": [p for p in problemas],
-                "esquerda": esq, "chave": chave, "direita": dir_,
-            })
-            validas[-1]["extensao"] = _extensao(validas[-1])
+            _registrar_alertas(auditoria, problemas)
+            validas.append(_estrutura_valida(modelo, len(validas) + 1, e, texto,
+                                             ramos, g_pos, problemas))
     return validas, auditoria, sem_resposta
 
 
@@ -350,7 +418,11 @@ def _casar(estr_a, estr_b):
 
 # ------------------------------------------------------------------ main
 
-def main():
+BASE, OUTRO = "claude", "gemini"
+
+
+def _carregar_corpus():
+    """Sermões (metadados) e parágrafos (texto limpo para exibição) do corpus."""
     corpus = json.loads(CORPUS.read_text(encoding="utf-8"))
     paragrafos, sermoes = {}, []
     for s in corpus:
@@ -366,24 +438,16 @@ def main():
             texto = CSS_WIKISOURCE.sub("", p["texto"]).strip()
             paragrafos[p["id"]] = {"texto": texto, "sermao": titulo, "n": n, "url": fonte,
                                    "ordem": len(sermoes)}
+    return sermoes, paragrafos
 
-    estr, auditoria, sem_resposta = {}, {}, set()
-    for m, caminho in ANOTACOES.items():
-        estr[m], auditoria[m], sr = _estruturas(m, caminho, paragrafos)
-        sem_resposta |= sr
 
-    base, outro = "claude", "gemini"
-    cob = lambda es: [e for e in es if e["paragrafo_id"] not in sem_resposta]
-    pares = _casar(cob(estr[base]), cob(estr[outro]))
-    casados_a = {id(a): (b, s, mp) for a, b, s, mp in pares}
-    casados_b = {id(b) for _, b, _, _ in pares}
-
-    # Segunda passada: estruturas não casadas que recobrem a mesma passagem
-    # (extensões sobrepostas), mas com delimitação divergente de G, S ou C.
+def _casar_passagens(estr_a, estr_b, casados_a, casados_b):
+    """Segunda passada: estruturas não casadas que recobrem a mesma passagem
+    (extensões sobrepostas), mas com delimitação divergente de G, S ou C."""
     passagem_a, passagem_b = {}, set()
-    for pid in sorted({e["paragrafo_id"] for e in cob(estr[base])}):
-        A = [e for e in cob(estr[base]) if e["paragrafo_id"] == pid and id(e) not in casados_a and e["extensao"]]
-        B = [e for e in cob(estr[outro]) if e["paragrafo_id"] == pid and id(e) not in casados_b and e["extensao"]]
+    for pid in sorted({e["paragrafo_id"] for e in estr_a}):
+        A = [e for e in estr_a if e["paragrafo_id"] == pid and id(e) not in casados_a and e["extensao"]]
+        B = [e for e in estr_b if e["paragrafo_id"] == pid and id(e) not in casados_b and e["extensao"]]
         if not A or not B:
             continue
         m = np.array([[_jac_pos(a["extensao"], b["extensao"]) for b in B] for a in A])
@@ -391,71 +455,89 @@ def main():
             if m[i, j] >= LIMIAR_PASSAGEM:
                 passagem_a[id(A[i])] = (B[j], round(float(m[i, j]), 3))
                 passagem_b.add(id(B[j]))
+    return passagem_a, passagem_b
 
+
+def _ocorrencia(anots, status, paragrafos, sem_resposta, score=None, mapa=None):
+    prim = anots.get(BASE) or anots.get(OUTRO)
+    p = paragrafos[prim["paragrafo_id"]]
+    return {
+        "id": None, "paragrafo_id": prim["paragrafo_id"],
+        "sermao": p["sermao"], "paragrafo": p["n"], "fonte": p["url"],
+        "modelos": [m for m in (BASE, OUTRO) if m in anots],
+        "status": status, "match_score": score, "branch_mapping": mapa or [],
+        "anotacoes": anots, "validacao": "nao_validado",
+        "cobertura_completa": prim["paragrafo_id"] not in sem_resposta,
+    }
+
+
+def _status_isolado(modelo, e, sem_resposta):
+    return "so_" + modelo if e["paragrafo_id"] not in sem_resposta else "sem_resposta"
+
+
+def _montar_ocorrencias(estr, paragrafos, sem_resposta, casados_a, casados_b, passagem_a, passagem_b):
+    """Ocorrências na ordem do texto: concordantes, mesma passagem e isoladas."""
     ocorrencias = []
-
-    def nova(anots, status, score=None, mapa=None):
-        prim = anots.get(base) or anots.get(outro)
-        p = paragrafos[prim["paragrafo_id"]]
-        ocorrencias.append({
-            "id": f"oc{len(ocorrencias) + 1:04d}", "paragrafo_id": prim["paragrafo_id"],
-            "sermao": p["sermao"], "paragrafo": p["n"], "fonte": p["url"],
-            "modelos": [m for m in (base, outro) if m in anots],
-            "status": status, "match_score": score, "branch_mapping": mapa or [],
-            "anotacoes": anots, "validacao": "nao_validado",
-            "cobertura_completa": prim["paragrafo_id"] not in sem_resposta,
-        })
-
-    for a in estr[base]:
+    for a in estr[BASE]:
         if id(a) in casados_a:
             b, s, mp = casados_a[id(a)]
-            nova({base: a, outro: b}, "concordante", s, mp)
+            oc = _ocorrencia({BASE: a, OUTRO: b}, "concordante", paragrafos, sem_resposta, s, mp)
         elif id(a) in passagem_a:
             b, s = passagem_a[id(a)]
-            nova({base: a, outro: b}, "mesma_passagem", s)
+            oc = _ocorrencia({BASE: a, OUTRO: b}, "mesma_passagem", paragrafos, sem_resposta, s)
         else:
-            nova({base: a}, "so_" + base if a["paragrafo_id"] not in sem_resposta else "sem_resposta")
-    for b in estr[outro]:
+            oc = _ocorrencia({BASE: a}, _status_isolado(BASE, a, sem_resposta), paragrafos, sem_resposta)
+        ocorrencias.append(oc)
+    for b in estr[OUTRO]:
         if id(b) not in casados_b and id(b) not in passagem_b:
-            nova({outro: b}, "so_" + outro if b["paragrafo_id"] not in sem_resposta else "sem_resposta")
+            ocorrencias.append(_ocorrencia({OUTRO: b}, _status_isolado(OUTRO, b, sem_resposta),
+                                           paragrafos, sem_resposta))
+
     def ordem(o):
-        prim = o["anotacoes"].get(base) or o["anotacoes"][outro]
+        prim = o["anotacoes"].get(BASE) or o["anotacoes"][OUTRO]
         return (paragrafos[o["paragrafo_id"]]["ordem"], o["paragrafo"], (prim["extensao"] or [0])[0])
 
     ocorrencias.sort(key=ordem)
     for i, o in enumerate(ocorrencias, 1):
         o["id"] = f"oc{i:04d}"
+    return ocorrencias
 
-    n_a, n_b, comuns = len(cob(estr[base])), len(cob(estr[outro])), len(pares)
+
+def _confianca_media(ocorrencias, m, concordante):
+    alvo = [o["anotacoes"][m]["confianca"] for o in ocorrencias
+            if m in o["anotacoes"] and o["cobertura_completa"]
+            and (o["status"] == "concordante") == concordante
+            and isinstance(o["anotacoes"][m]["confianca"], (int, float))]
+    return round(sum(alvo) / len(alvo), 2) if alvo else None
+
+
+def _f1(p, q):
+    return round(2 * p * q / (p + q), 3) if p + q else 0.0
+
+
+def _governanca(estr, auditoria, ocorrencias, pares, n_pass, n_a, n_b, paragrafos, sem_resposta):
+    """Laudo de concordância entre os anotadores (painel de Governança de IA)."""
+    comuns = len(pares)
     pa, pb = (comuns / n_a if n_a else 0.0), (comuns / n_b if n_b else 0.0)
-    n_pass = len(passagem_a)
     ra, rb = ((comuns + n_pass) / n_a if n_a else 0.0), ((comuns + n_pass) / n_b if n_b else 0.0)
-    mesma_cat = sum(1 for a, b, _, _ in pares if a["categoria"] == b["categoria"])
-
-    def conf(m, concordante):
-        alvo = [o["anotacoes"][m]["confianca"] for o in ocorrencias
-                if m in o["anotacoes"] and o["cobertura_completa"]
-                and (o["status"] == "concordante") == concordante
-                and isinstance(o["anotacoes"][m]["confianca"], (int, float))]
-        return round(sum(alvo) / len(alvo), 2) if alvo else None
-
-    governanca = {
+    return {
         "manual": "v3",
         "criterio_casamento": (f"bipartido ótimo por parágrafo (algoritmo húngaro); G semelhante "
                                f"(lema igual ou Jaccard ≥ {LIMIAR_G}) e ≥ {int(LIMIAR_RAMOS * 100)}% dos ramos "
                                f"casados, com no mínimo {MIN_RAMOS_CASADOS}, por sobreposição de posição ≥ {LIMIAR_RAMO}"),
         "modelos": {m: {"nome": NOMES[m], "estruturas": len(estr[m]), **auditoria[m],
-                        "confianca_media_concordantes": conf(m, True),
-                        "confianca_media_isoladas": conf(m, False)} for m in ANOTACOES},
+                        "confianca_media_concordantes": _confianca_media(ocorrencias, m, True),
+                        "confianca_media_isoladas": _confianca_media(ocorrencias, m, False)}
+                    for m in ANOTACOES},
         "concordantes": comuns,
         "confirmadas_claude": round(pa, 3), "confirmadas_gemini": round(pb, 3),
-        "f1": round(2 * pa * pb / (pa + pb), 3) if pa + pb else 0.0,
-        "mesma_categoria": mesma_cat,
+        "f1": _f1(pa, pb),
+        "mesma_categoria": sum(1 for a, b, _, _ in pares if a["categoria"] == b["categoria"]),
         "mesma_passagem": n_pass,
         "criterio_mesma_passagem": (f"estruturas não casadas cujas extensões no parágrafo se sobrepõem "
                                     f"(Jaccard ≥ {LIMIAR_PASSAGEM}); mede proximidade no texto, não identidade "
                                     f"entre as propostas, e não entra no F1 estrito"),
-        "f1_por_passagem": round(2 * ra * rb / (ra + rb), 3) if ra + rb else 0.0,
+        "f1_por_passagem": _f1(ra, rb),
         "validadas_por_humano": 0,
         "entradas_sha256": {c.name: hashlib.sha256(c.read_bytes()).hexdigest()
                             for c in [CORPUS, *ANOTACOES.values()]},
@@ -463,23 +545,29 @@ def main():
         "base_da_concordancia": f"{len(paragrafos) - len(sem_resposta)} de {len(paragrafos)} parágrafos processados pelos dois modelos",
     }
 
+
+def _completar_sermoes(sermoes, paragrafos, ocorrencias):
     for s in sermoes:
         pids = [k for k, v in paragrafos.items() if v["sermao"] == s["titulo"]]
         s["palavras"] = sum(len(re.findall(r"\w+", paragrafos[k]["texto"])) for k in pids)
         s["paragrafos_com_ocorrencia"] = len({o["paragrafo_id"] for o in ocorrencias if o["sermao"] == s["titulo"]})
 
+
+def _escrever_correspondencia(ocorrencias):
     with CORRESP.open("w", encoding="utf-8", newline="") as f:
         w = csv.writer(f)
         w.writerow(["candidate_id", "paragraph_id", "claude_id", "gemini_id", "match_status",
                     "match_score", "branch_mapping", "categoria_claude", "categoria_gemini",
                     "G_claude", "G_gemini"])
         for o in ocorrencias:
-            a, b = o["anotacoes"].get(base), o["anotacoes"].get(outro)
+            a, b = o["anotacoes"].get(BASE), o["anotacoes"].get(OUTRO)
             w.writerow([o["id"], o["paragrafo_id"], a["id"] if a else "", b["id"] if b else "",
                         o["status"], "" if o["match_score"] is None else o["match_score"],
                         json.dumps(o["branch_mapping"]), a["categoria"] if a else "",
                         b["categoria"] if b else "", a["G"] if a else "", b["G"] if b else ""])
 
+
+def _escrever_dados(sermoes, ocorrencias, governanca, paragrafos):
     SAIDA.parent.mkdir(parents=True, exist_ok=True)
     SAIDA.write_text(json.dumps({
         "gerado_em": datetime.now(timezone.utc).isoformat(timespec="seconds"),
@@ -487,7 +575,32 @@ def main():
         "sermoes": sermoes, "ocorrencias": ocorrencias, "governanca": governanca,
         "paragrafos": {k: v["texto"] for k, v in paragrafos.items()},
     }, ensure_ascii=False), encoding="utf-8")
-    print(f"{len(ocorrencias)} ocorrências ({comuns} concordantes, {n_pass} passagem sobreposta) -> {SAIDA.relative_to(RAIZ)}")
+
+
+def main():
+    sermoes, paragrafos = _carregar_corpus()
+
+    estr, auditoria, sem_resposta = {}, {}, set()
+    for m, caminho in ANOTACOES.items():
+        estr[m], auditoria[m], sr = _estruturas(m, caminho, paragrafos)
+        sem_resposta |= sr
+
+    cob = lambda es: [e for e in es if e["paragrafo_id"] not in sem_resposta]
+    pares = _casar(cob(estr[BASE]), cob(estr[OUTRO]))
+    casados_a = {id(a): (b, s, mp) for a, b, s, mp in pares}
+    casados_b = {id(b) for _, b, _, _ in pares}
+    passagem_a, passagem_b = _casar_passagens(cob(estr[BASE]), cob(estr[OUTRO]), casados_a, casados_b)
+
+    ocorrencias = _montar_ocorrencias(estr, paragrafos, sem_resposta,
+                                      casados_a, casados_b, passagem_a, passagem_b)
+    governanca = _governanca(estr, auditoria, ocorrencias, pares, len(passagem_a),
+                             len(cob(estr[BASE])), len(cob(estr[OUTRO])), paragrafos, sem_resposta)
+    _completar_sermoes(sermoes, paragrafos, ocorrencias)
+    _escrever_correspondencia(ocorrencias)
+    _escrever_dados(sermoes, ocorrencias, governanca, paragrafos)
+
+    print(f"{len(ocorrencias)} ocorrências ({len(pares)} concordantes, {len(passagem_a)} passagem sobreposta) "
+          f"-> {SAIDA.relative_to(RAIZ)}")
     for m in ANOTACOES:
         print(m, auditoria[m])
 
