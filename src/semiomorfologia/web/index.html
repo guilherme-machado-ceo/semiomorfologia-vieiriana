@@ -5,6 +5,18 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>PANVIEIRA · Plataforma</title>
 <meta name="description" content="PANVIEIRA: concordanciador de séries paralelas nos sermões de Vieira e laudo de concordância entre anotadores automáticos. Módulos jurídico e de analogias em preparação.">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="PANVIEIRA">
+<meta property="og:locale" content="pt_BR">
+<meta property="og:url" content="https://panvieira.hubstry.dev/">
+<meta property="og:title" content="PANVIEIRA · Análise estrutural auditável de textos">
+<meta property="og:description" content="Concordanciador de séries paralelas nos sermões de Vieira, com laudo de concordância entre anotadores automáticos e trilha de governança aberta.">
+<meta property="og:image" content="https://panvieira.hubstry.dev/static/og-panvieira.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="PANVIEIRA: análise estrutural auditável de textos">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="canonical" href="https://panvieira.hubstry.dev/">
 <style>
 :root{
   --fundo:#f7f4ee;--papel:#fffdf8;--tinta:#1f1b16;--suave:#6b6257;--linha:#e3dccf;
@@ -143,10 +155,12 @@ th{color:var(--suave);font-weight:600}
   <p><b>6. Decisão humana.</b> Um revisor decidirá as divergências e uma amostra aleatória das concordantes, com justificativa registrada. As decisões formarão a amostra de referência.</p>
   <p><b>7. Medição contra a referência.</b> Acerto de cada anotador, calibração da confiança declarada e evolução do manual, com um conjunto de desenvolvimento separado do conjunto de medição.</p>
   <p>Código e dados: <a href="https://github.com/guilherme-machado-ceo/semiomorfologia-vieiriana">github.com/guilherme-machado-ceo/semiomorfologia-vieiriana</a>.</p>
+  <h3>Contato</h3>
+  <p>Para pesquisa, parcerias acadêmicas ou aplicação do método em textos jurídicos e institucionais, fale com Guilherme Gonçalves Machado pelo <a href="https://www.linkedin.com/in/guilhermegoncalvesmachado/" rel="noopener">LinkedIn</a>.</p>
 </div></section>
 </main>
 
-<footer class="rodape" id="rodape">Hubstry Deep Tech · Guilherme Gonçalves Machado</footer>
+<footer class="rodape" id="rodape">Hubstry Deep Tech · Guilherme Gonçalves Machado · <a href="https://www.linkedin.com/in/guilhermegoncalvesmachado/" rel="noopener">Contato</a></footer>
 
 <script>
 const $=s=>document.querySelector(s);
@@ -290,7 +304,7 @@ fetch("/static/dados/concordancia.json").then(r=>{if(!r.ok)throw new Error("HTTP
     const alternar=l=>{const id=l.dataset.id;abertos.has(id)?abertos.delete(id):abertos.add(id);render();const n=document.querySelector(`.linha[data-id="${CSS.escape(id)}"]`);if(n)n.focus();};
     $("#kwic").addEventListener("click",e=>{const l=e.target.closest(".linha");if(!l||e.target.closest(".detalhe"))return;alternar(l);});
     $("#kwic").addEventListener("keydown",e=>{if((e.key==="Enter"||e.key===" ")&&e.target.classList.contains("linha")){e.preventDefault();alternar(e.target);}});
-    $("#rodape").innerHTML=`${esc(D.edicao)} · Referência de partida: HADDAD, J. A. <i>Vieira e o Barroco Brasileiro</i>. São Paulo: Cia. Editora Nacional, 1957 · Hubstry Deep Tech · Guilherme Gonçalves Machado`;
+    $("#rodape").innerHTML=`${esc(D.edicao)} · Referência de partida: HADDAD, J. A. <i>Vieira e o Barroco Brasileiro</i>. São Paulo: Cia. Editora Nacional, 1957 · Hubstry Deep Tech · Guilherme Gonçalves Machado · <a href="https://www.linkedin.com/in/guilhermegoncalvesmachado/" rel="noopener">Contato</a>`;
     cards();render();governanca();
   }catch(e){console.error(e);avisar("Os dados foram carregados, mas houve um erro ao montar a página.");}
 }).catch(e=>{console.error(e);avisar("Não foi possível carregar os dados.");});

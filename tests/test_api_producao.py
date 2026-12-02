@@ -40,3 +40,16 @@ def test_segredo_de_origem_bloqueia_acesso_direto():
     assert c.get("/").status_code == 403
     assert c.get("/", headers={"x-panvieira-origin": "errado"}).status_code == 403
     assert c.get("/", headers={"x-panvieira-origin": "valor-de-teste"}).status_code == 200
+
+
+def test_previa_para_redes_sociais():
+    """A página traz Open Graph com imagem servida pela própria plataforma."""
+    c = TestClient(_app())
+    html = c.get("/").text
+    for tag in ('property="og:title"', 'property="og:description"', 'property="og:image"',
+                'name="twitter:card"'):
+        assert tag in html, tag
+    assert "https://panvieira.hubstry.dev/static/og-panvieira.png" in html
+    img = c.get("/static/og-panvieira.png")
+    assert img.status_code == 200
+    assert img.content[:8] == b"\x89PNG\r\n\x1a\n"
