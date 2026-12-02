@@ -96,7 +96,7 @@ th{color:var(--suave);font-weight:600}
   <nav role="tablist">
     <button role="tab" aria-selected="true" data-p="humanidades" id="aba-humanidades" aria-controls="humanidades">Humanidades digitais</button>
     <button role="tab" aria-selected="false" data-p="governanca" id="aba-governanca" aria-controls="governanca">Governança de IA</button>
-    <button role="tab" aria-selected="false" data-p="juridico" id="aba-juridico" aria-controls="juridico">Jurídico<span class="breve">em breve</span></button>
+    <button role="tab" aria-selected="false" data-p="juridico" id="aba-juridico" aria-controls="juridico">Jurídico</button>
     <button role="tab" aria-selected="false" data-p="analogias" id="aba-analogias" aria-controls="analogias">Analogias<span class="breve">fase 2</span></button>
     <button role="tab" aria-selected="false" data-p="metodo" id="aba-metodo" aria-controls="metodo">Método</button>
   </nav>
@@ -131,11 +131,18 @@ th{color:var(--suave);font-weight:600}
   <div class="prosa" id="gov-texto"></div>
 </section>
 
-<section class="painel" id="juridico" role="tabpanel" aria-labelledby="aba-juridico"><div class="prosa">
-  <h2>Mapa de obrigações <span class="selo">em breve</span></h2>
-  <p>O mesmo método aplicado a leis, regulamentos e contratos. A hipótese de trabalho é que uma obrigação pode ser lida com a mesma tupla: um dever comum (<b>G</b>, por exemplo "deverá comunicar"), quem o cumpre (<b>S</b>, "o controlador", "o operador") e em que condição ou prazo (<b>C</b>, "em até 2 dias úteis"). O exemplo é fictício e não reproduz nenhuma norma.</p>
-  <p>Cada obrigação virá com o trecho literal do dispositivo, conferido automaticamente, e com o laudo de confiabilidade da extração. Ferramenta de apoio à leitura; não constitui aconselhamento jurídico.</p>
-</div></section>
+<section class="painel" id="juridico" role="tabpanel" aria-labelledby="aba-juridico">
+  <div class="prosa">
+    <h2>Mapa de obrigações <span class="selo">não validado por humanos</span></h2>
+    <p>Leitura estruturada dos dispositivos da LGPD (Lei nº 13.709/2018), arts. 37 a 51. Cada linha registra somente trechos literais conferidos no dispositivo indicado. A extração automática não decide se há cumprimento ou violação de qualquer dever.</p>
+    <p>Ferramenta de apoio à leitura; não constitui aconselhamento jurídico.</p>
+  </div>
+  <div class="filtros">
+    <select id="f-dispositivo" aria-label="Dispositivo"><option value="">Todos os dispositivos</option></select>
+    <span class="conta" id="jur-conta" aria-live="polite"></span>
+  </div>
+  <div class="rolagem"><table><thead><tr><th>Dispositivo</th><th>G (dever)</th><th>S (quem)</th><th>C (condição ou prazo)</th><th>Trecho literal</th></tr></thead><tbody id="jur-tabela"><tr><td colspan="5">Carregando obrigações.</td></tr></tbody></table></div>
+</section>
 
 <section class="painel" id="analogias" role="tabpanel" aria-labelledby="aba-analogias"><div class="prosa">
   <h2>Hipóteses de transferência entre áreas <span class="selo">fase 2</span></h2>
@@ -166,7 +173,7 @@ th{color:var(--suave);font-weight:600}
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const semAcento=s=>String(s??"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase();
-let D=null,abertos=new Set();
+let D=null,J=null,abertos=new Set();
 
 const abas=[...document.querySelectorAll("nav button")];
 abas.forEach((b,i)=>{b.addEventListener("click",()=>{
@@ -293,6 +300,33 @@ function csv(){
 }
 
 function avisar(msg){["#kwic","#cards","#gov-cards"].forEach(s=>{$(s).innerHTML=`<p style="padding:12px">${esc(msg)}</p>`;});}
+
+function textoLiteral(o){
+  return ["G","S","C"].filter(p=>o.trechos[p]).map(p=>`${p}: “${esc(o.trechos[p])}”`).join("<br>");
+}
+
+function renderJuridico(){
+  if(!J)return;
+  const dispositivo=$("#f-dispositivo").value;
+  const obrigacoes=J.obrigacoes.filter(o=>!dispositivo||o.dispositivo===dispositivo);
+  $("#jur-conta").textContent=`${obrigacoes.length} obrigação${obrigacoes.length===1?"":"ões"}`;
+  $("#jur-tabela").innerHTML=obrigacoes.map(o=>`<tr><td>${esc(o.dispositivo)}</td><td>${esc(o.G)}</td><td>${esc(o.S)}</td><td>${esc(o.C||"—")}</td><td>${textoLiteral(o)}</td></tr>`).join("")||'<tr><td colspan="5">Nenhuma obrigação com esse filtro.</td></tr>';
+}
+
+function carregarJuridico(){
+  fetch("/static/dados/obrigacoes.json").then(r=>{if(!r.ok)throw new Error("HTTP "+r.status);return r.json();}).then(d=>{
+    J=d;
+    const seletor=$("#f-dispositivo");
+    [...new Set(d.obrigacoes.map(o=>o.dispositivo))].forEach(dispositivo=>seletor.insertAdjacentHTML("beforeend",`<option value="${esc(dispositivo)}">${esc(dispositivo)}</option>`));
+    seletor.addEventListener("change",renderJuridico);
+    renderJuridico();
+  }).catch(e=>{
+    console.error(e);
+    $("#jur-tabela").innerHTML='<tr><td colspan="5">Não foi possível carregar o mapa de obrigações.</td></tr>';
+  });
+}
+
+carregarJuridico();
 
 fetch("/static/dados/concordancia.json").then(r=>{if(!r.ok)throw new Error("HTTP "+r.status);return r.json();}).then(d=>{
   D=d;

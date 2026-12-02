@@ -1,0 +1,309 @@
+{
+  "auditoria": {
+    "aceitas": 15,
+    "brutas": 15,
+    "descartadas": {
+      "anotacao_invalida": 0,
+      "dispositivo_inexistente": 0,
+      "trecho_inexistente": 0,
+      "trecho_sem_fronteira": 0
+    }
+  },
+  "aviso": "Ferramenta de apoio à leitura; não constitui aconselhamento jurídico.",
+  "dispositivos": [
+    "Art. 37",
+    "Art. 38",
+    "Art. 38, parágrafo único",
+    "Art. 39",
+    "Art. 40",
+    "Art. 41",
+    "Art. 41, § 1º",
+    "Art. 41, § 2º",
+    "Art. 41, § 2º, I",
+    "Art. 41, § 2º, II",
+    "Art. 41, § 2º, III",
+    "Art. 41, § 2º, IV",
+    "Art. 41, § 3º",
+    "Art. 42",
+    "Art. 42, § 1º",
+    "Art. 42, § 1º, I",
+    "Art. 42, § 1º, II",
+    "Art. 42, § 2º",
+    "Art. 42, § 3º",
+    "Art. 42, § 4º",
+    "Art. 43",
+    "Art. 43, I",
+    "Art. 43, II",
+    "Art. 43, III",
+    "Art. 44",
+    "Art. 44, I",
+    "Art. 44, II",
+    "Art. 44, III",
+    "Art. 44, parágrafo único",
+    "Art. 45",
+    "Art. 46",
+    "Art. 46, § 1º",
+    "Art. 46, § 2º",
+    "Art. 47",
+    "Art. 48",
+    "Art. 48, § 1º",
+    "Art. 48, § 1º, I",
+    "Art. 48, § 1º, II",
+    "Art. 48, § 1º, III",
+    "Art. 48, § 1º, IV",
+    "Art. 48, § 1º, V",
+    "Art. 48, § 1º, VI",
+    "Art. 48, § 2º",
+    "Art. 48, § 2º, I",
+    "Art. 48, § 2º, II",
+    "Art. 48, § 3º",
+    "Art. 49",
+    "Art. 50",
+    "Art. 50, § 1º",
+    "Art. 50, § 2º",
+    "Art. 50, § 2º, I",
+    "Art. 50, § 2º, I, a",
+    "Art. 50, § 2º, I, b",
+    "Art. 50, § 2º, I, c",
+    "Art. 50, § 2º, I, d",
+    "Art. 50, § 2º, I, e",
+    "Art. 50, § 2º, I, f",
+    "Art. 50, § 2º, I, g",
+    "Art. 50, § 2º, I, h",
+    "Art. 50, § 2º, II",
+    "Art. 50, § 3º",
+    "Art. 51"
+  ],
+  "escopo": "LGPD (Lei nº 13.709/2018), arts. 37 a 51",
+  "fonte": {
+    "sha256": "2e5a573e7261004dae3d7fc372a02041000b45d7c559c16045c9448ffa9acfc7",
+    "url": "https://www.planalto.gov.br/ccivil_03/_ato2015-2018/2018/lei/l13709compilado.htm"
+  },
+  "obrigacoes": [
+    {
+      "C": null,
+      "G": "devem manter",
+      "S": "O controlador e o operador",
+      "confianca": 0.99,
+      "dispositivo": "Art. 37",
+      "id": "GPT 5.6 Terra-001",
+      "modelo": "GPT 5.6 Terra",
+      "trechos": {
+        "C": null,
+        "G": "devem manter",
+        "S": "O controlador e o operador"
+      },
+      "validacao_humana": "nao_validado"
+    },
+    {
+      "C": "no mínimo",
+      "G": "deverá conter",
+      "S": "o relatório",
+      "confianca": 0.99,
+      "dispositivo": "Art. 38, parágrafo único",
+      "id": "GPT 5.6 Terra-002",
+      "modelo": "GPT 5.6 Terra",
+      "trechos": {
+        "C": "no mínimo",
+        "G": "deverá conter",
+        "S": "o relatório"
+      },
+      "validacao_humana": "nao_validado"
+    },
+    {
+      "C": "segundo as instruções fornecidas pelo controlador",
+      "G": "deverá realizar",
+      "S": "O operador",
+      "confianca": 0.99,
+      "dispositivo": "Art. 39",
+      "id": "GPT 5.6 Terra-003",
+      "modelo": "GPT 5.6 Terra",
+      "trechos": {
+        "C": "segundo as instruções fornecidas pelo controlador",
+        "G": "deverá realizar",
+        "S": "O operador"
+      },
+      "validacao_humana": "nao_validado"
+    },
+    {
+      "C": null,
+      "G": "deverá indicar",
+      "S": "O controlador",
+      "confianca": 0.99,
+      "dispositivo": "Art. 41",
+      "id": "GPT 5.6 Terra-004",
+      "modelo": "GPT 5.6 Terra",
+      "trechos": {
+        "C": null,
+        "G": "deverá indicar",
+        "S": "O controlador"
+      },
+      "validacao_humana": "nao_validado"
+    },
+    {
+      "C": "publicamente, de forma clara e objetiva, preferencialmente no sítio eletrônico do controlador",
+      "G": "deverão ser divulgadas",
+      "S": "A identidade e as informações de contato do encarregado",
+      "confianca": 0.98,
+      "dispositivo": "Art. 41, § 1º",
+      "id": "GPT 5.6 Terra-005",
+      "modelo": "GPT 5.6 Terra",
+      "trechos": {
+        "C": "publicamente, de forma clara e objetiva, preferencialmente no sítio eletrônico do controlador",
+        "G": "deverão ser divulgadas",
+        "S": "A identidade e as informações de contato do encarregado"
+      },
+      "validacao_humana": "nao_validado"
+    },
+    {
+      "C": "em violação à legislação de proteção de dados pessoais",
+      "G": "é obrigado a repará-lo",
+      "S": "O controlador ou o operador",
+      "confianca": 0.98,
+      "dispositivo": "Art. 42",
+      "id": "GPT 5.6 Terra-006",
+      "modelo": "GPT 5.6 Terra",
+      "trechos": {
+        "C": "em violação à legislação de proteção de dados pessoais",
+        "G": "é obrigado a repará-lo",
+        "S": "O controlador ou o operador"
+      },
+      "validacao_humana": "nao_validado"
+    },
+    {
+      "C": null,
+      "G": "devem adotar",
+      "S": "Os agentes de tratamento",
+      "confianca": 0.99,
+      "dispositivo": "Art. 46",
+      "id": "GPT 5.6 Terra-007",
+      "modelo": "GPT 5.6 Terra",
+      "trechos": {
+        "C": null,
+        "G": "devem adotar",
+        "S": "Os agentes de tratamento"
+      },
+      "validacao_humana": "nao_validado"
+    },
+    {
+      "C": "desde a fase de concepção do produto ou do serviço até a sua execução",
+      "G": "deverão ser observadas",
+      "S": "As medidas de que trata o caput deste artigo",
+      "confianca": 0.99,
+      "dispositivo": "Art. 46, § 2º",
+      "id": "GPT 5.6 Terra-008",
+      "modelo": "GPT 5.6 Terra",
+      "trechos": {
+        "C": "desde a fase de concepção do produto ou do serviço até a sua execução",
+        "G": "deverão ser observadas",
+        "S": "As medidas de que trata o caput deste artigo"
+      },
+      "validacao_humana": "nao_validado"
+    },
+    {
+      "C": "mesmo após o seu término",
+      "G": "obriga-se a garantir",
+      "S": "Os agentes de tratamento ou qualquer outra pessoa que intervenha em uma das fases do tratamento",
+      "confianca": 0.98,
+      "dispositivo": "Art. 47",
+      "id": "GPT 5.6 Terra-009",
+      "modelo": "GPT 5.6 Terra",
+      "trechos": {
+        "C": "mesmo após o seu término",
+        "G": "obriga-se a garantir",
+        "S": "Os agentes de tratamento ou qualquer outra pessoa que intervenha em uma das fases do tratamento"
+      },
+      "validacao_humana": "nao_validado"
+    },
+    {
+      "C": "a ocorrência de incidente de segurança que possa acarretar risco ou dano relevante aos titulares",
+      "G": "deverá comunicar",
+      "S": "O controlador",
+      "confianca": 0.99,
+      "dispositivo": "Art. 48",
+      "id": "GPT 5.6 Terra-010",
+      "modelo": "GPT 5.6 Terra",
+      "trechos": {
+        "C": "a ocorrência de incidente de segurança que possa acarretar risco ou dano relevante aos titulares",
+        "G": "deverá comunicar",
+        "S": "O controlador"
+      },
+      "validacao_humana": "nao_validado"
+    },
+    {
+      "C": "no mínimo",
+      "G": "deverá mencionar",
+      "S": "A comunicação",
+      "confianca": 0.98,
+      "dispositivo": "Art. 48, § 1º",
+      "id": "GPT 5.6 Terra-011",
+      "modelo": "GPT 5.6 Terra",
+      "trechos": {
+        "C": "no mínimo",
+        "G": "deverá mencionar",
+        "S": "A comunicação"
+      },
+      "validacao_humana": "nao_validado"
+    },
+    {
+      "C": "de forma a atender aos requisitos de segurança, aos padrões de boas práticas e de governança e aos princípios gerais previstos nesta Lei e às demais normas regulamentares",
+      "G": "devem ser estruturados",
+      "S": "Os sistemas utilizados para o tratamento de dados pessoais",
+      "confianca": 0.98,
+      "dispositivo": "Art. 49",
+      "id": "GPT 5.6 Terra-012",
+      "modelo": "GPT 5.6 Terra",
+      "trechos": {
+        "C": "de forma a atender aos requisitos de segurança, aos padrões de boas práticas e de governança e aos princípios gerais previstos nesta Lei e às demais normas regulamentares",
+        "G": "devem ser estruturados",
+        "S": "Os sistemas utilizados para o tratamento de dados pessoais"
+      },
+      "validacao_humana": "nao_validado"
+    },
+    {
+      "C": "Ao estabelecer regras de boas práticas",
+      "G": "levarão em consideração",
+      "S": "o controlador e o operador",
+      "confianca": 0.96,
+      "dispositivo": "Art. 50, § 1º",
+      "id": "GPT 5.6 Terra-013",
+      "modelo": "GPT 5.6 Terra",
+      "trechos": {
+        "C": "Ao estabelecer regras de boas práticas",
+        "G": "levarão em consideração",
+        "S": "o controlador e o operador"
+      },
+      "validacao_humana": "nao_validado"
+    },
+    {
+      "C": "periodicamente",
+      "G": "deverão ser publicadas e atualizadas",
+      "S": "As regras de boas práticas e de governança",
+      "confianca": 0.99,
+      "dispositivo": "Art. 50, § 3º",
+      "id": "GPT 5.6 Terra-014",
+      "modelo": "GPT 5.6 Terra",
+      "trechos": {
+        "C": "periodicamente",
+        "G": "deverão ser publicadas e atualizadas",
+        "S": "As regras de boas práticas e de governança"
+      },
+      "validacao_humana": "nao_validado"
+    },
+    {
+      "C": null,
+      "G": "estimulará a adoção",
+      "S": "A autoridade nacional",
+      "confianca": 0.97,
+      "dispositivo": "Art. 51",
+      "id": "GPT 5.6 Terra-015",
+      "modelo": "GPT 5.6 Terra",
+      "trechos": {
+        "C": null,
+        "G": "estimulará a adoção",
+        "S": "A autoridade nacional"
+      },
+      "validacao_humana": "nao_validado"
+    }
+  ]
+}

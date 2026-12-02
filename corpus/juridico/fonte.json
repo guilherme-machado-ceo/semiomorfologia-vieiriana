@@ -1,0 +1,8 @@
+{
+  "fonte": "Lei nº 13.709, de 14 de agosto de 2018 (LGPD), texto compilado vigente",
+  "url": "https://www.planalto.gov.br/ccivil_03/_ato2015-2018/2018/lei/l13709compilado.htm",
+  "coletado_em": "2026-12-02",
+  "arquivo": "lgpd-arts-37-51.txt",
+  "sha256": "2e5a573e7261004dae3d7fc372a02041000b45d7c559c16045c9448ffa9acfc7",
+  "regra_limpeza_html": "Selecionar o conteúdo entre o primeiro dispositivo 'Art. 37.' e imediatamente antes de 'Art. 52.'; manter somente artigos, parágrafos, incisos e alíneas; descartar títulos e notas editoriais, bem como qualquer nó ou trecho marcado como revogado, tachado ou '(VETADO)'; decodificar entidades HTML e normalizar sequências de espaço Unicode para um espaço. Cada dispositivo resultante é escrito em uma linha com seu rótulo."
+}
