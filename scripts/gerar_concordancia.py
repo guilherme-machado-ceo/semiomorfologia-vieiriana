@@ -184,7 +184,7 @@ def _passo(anterior, atual):
 
 
 def _melhor_antecessor(custo_ant, cands_ant, w):
-    """Índice e custo do melhor antecessor de `w` (primeiro mínimo, como antes)."""
+    """Custo e índice do melhor antecessor de `w` (primeiro mínimo, como antes)."""
     melhor, k_m = None, None
     for k, v in enumerate(cands_ant):
         c = custo_ant[k] + _passo(v, w)
@@ -354,7 +354,7 @@ def _estruturas(modelo, caminho, paragrafos):
             if motivo:
                 auditoria[motivo] += 1
                 continue
-            texto = paragrafos[e["paragrafo_id"]]["texto"]
+            texto = paragrafos[e.get("paragrafo_id")]["texto"]
             ramos, g_pos, problemas = _localizar(texto, e)
             if "nao_literal" in problemas:
                 auditoria["nao_literais_descartadas"] += 1
