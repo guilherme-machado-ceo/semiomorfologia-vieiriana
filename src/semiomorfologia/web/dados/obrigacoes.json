@@ -44,6 +44,43 @@
   "Art. 50, § 1º": "§ 1º Ao estabelecer regras de boas práticas, o controlador e o operador levarão em consideração, em relação ao tratamento e aos dados, a natureza, o escopo, a finalidade e a probabilidade e a gravidade dos riscos e dos benefícios decorrentes de tratamento de dados do titular.",
   "Art. 50, § 3º": "§ 3º As regras de boas práticas e de governança deverão ser publicadas e atualizadas periodicamente e poderão ser reconhecidas e divulgadas pela autoridade nacional."
  },
+ "curadoria": {
+  "versao": "manual-juridico-v2",
+  "data": "2026-12-02",
+  "decidido_por": "curador do projeto (Guilherme Gonçalves Machado)",
+  "natureza": "Decisão de curadoria sobre a taxonomia do mapa, tomada após pareceres de modelos de linguagem. Não foi revisada por profissional do direito.",
+  "pareceres_consultados": [
+   "Claude (Anthropic)",
+   "GPT 5.6 Terra, via Kiro",
+   "agente jurídico do Microsoft 365 Copilot"
+  ],
+  "classes": {
+   "dever": "Dever de conduta imposto ao agente.",
+   "dever condicionado": "Dever que só existe se o agente exercer uma faculdade prevista no caput; a condição fica em C.",
+   "obrigação de reparar": "Obrigação de indenizar, que nasce depois do dano; não é dever de conduta prévio.",
+   "imputação de responsabilidade": "Regra que atribui responsabilidade ou solidariedade pelo dano; não prescreve conduta."
+  },
+  "decisoes": [
+   {
+    "questao": "Responsabilidade civil (art. 42, caput e § 1º, I e II; art. 44, parágrafo único) entra num mapa de deveres de conduta?",
+    "decisao": "Entra em categoria separada. O caput do art. 42 é obrigação de reparar; os demais são imputação de responsabilidade.",
+    "fundamento": "Esses dispositivos não prescrevem conduta prévia: atribuem a consequência do dano. A separação é escolha de taxonomia; a diferença entre obrigação de reparar e imputação decorre da redação.",
+    "convergencia": "três pareceres concordantes"
+   },
+   {
+    "questao": "No art. 39, \"que verificará a observância das próprias instruções e das normas sobre a matéria\" impõe dever ao controlador?",
+    "decisao": "Sim: dever do controlador de verificar a observância, sem forma, frequência ou intensidade definidas no texto.",
+    "fundamento": "Futuro do indicativo com valor de comando, sem \"poderá\"; a oração completa a repartição de condutas entre operador e controlador. É interpretação, não só taxonomia.",
+    "convergencia": "três pareceres concordantes"
+   },
+   {
+    "questao": "O art. 50, § 1º, que depende da faculdade do caput (\"poderão formular regras de boas práticas\"), figura como obrigação?",
+    "decisao": "Sim, como dever condicionado, com a condição \"Ao estabelecer regras de boas práticas\" explícita em C.",
+    "fundamento": "A faculdade recai sobre formular as regras; \"levarão em consideração\" regula o exercício dessa faculdade.",
+    "convergencia": "três pareceres concordantes"
+   }
+  ]
+ },
  "obrigacoes": [
   {
    "id": "claude-opus55:o01",
@@ -72,7 +109,9 @@
     ]
    },
    "confianca": 0.9,
-   "validacao_humana": false
+   "tipo": "dever",
+   "validacao_humana": false,
+   "classe": "dever"
   },
   {
    "id": "gpt-5.6-terra:o01",
@@ -97,7 +136,9 @@
     ]
    },
    "confianca": 1.0,
-   "validacao_humana": false
+   "tipo": "dever",
+   "validacao_humana": false,
+   "classe": "dever"
   },
   {
    "id": "claude-opus55:o02",
@@ -118,7 +159,9 @@
     ]
    },
    "confianca": 0.55,
-   "validacao_humana": false
+   "tipo": "dever",
+   "validacao_humana": false,
+   "classe": "dever"
   },
   {
    "id": "gpt-5.6-terra:o02",
@@ -143,7 +186,9 @@
     ]
    },
    "confianca": 0.8,
-   "validacao_humana": false
+   "tipo": "dever",
+   "validacao_humana": false,
+   "classe": "dever"
   },
   {
    "id": "claude-opus55:o03",
@@ -172,7 +217,9 @@
     ]
    },
    "confianca": 0.9,
-   "validacao_humana": false
+   "tipo": "dever",
+   "validacao_humana": false,
+   "classe": "dever"
   },
   {
    "id": "gpt-5.6-terra:o03",
@@ -201,7 +248,9 @@
     ]
    },
    "confianca": 1.0,
-   "validacao_humana": false
+   "tipo": "dever",
+   "validacao_humana": false,
+   "classe": "dever"
   },
   {
    "id": "claude-opus55:o04",
@@ -226,7 +275,9 @@
     ]
    },
    "confianca": 0.5,
-   "validacao_humana": false
+   "tipo": "dever",
+   "validacao_humana": false,
+   "classe": "dever"
   },
   {
    "id": "claude-opus55:o05",
@@ -251,7 +302,9 @@
     ]
    },
    "confianca": 0.95,
-   "validacao_humana": false
+   "tipo": "dever",
+   "validacao_humana": false,
+   "classe": "dever"
   },
   {
    "id": "gpt-5.6-terra:o04",
@@ -276,7 +329,9 @@
     ]
    },
    "confianca": 1.0,
-   "validacao_humana": false
+   "tipo": "dever",
+   "validacao_humana": false,
+   "classe": "dever"
   },
   {
    "id": "claude-opus55:o06",
@@ -301,7 +356,9 @@
     ]
    },
    "confianca": 0.7,
-   "validacao_humana": false
+   "tipo": "dever",
+   "validacao_humana": false,
+   "classe": "dever"
   },
   {
    "id": "gpt-5.6-terra:o05",
@@ -326,7 +383,9 @@
     ]
    },
    "confianca": 0.8,
-   "validacao_humana": false
+   "tipo": "dever",
+   "validacao_humana": false,
+   "classe": "dever"
   },
   {
    "id": "claude-opus55:o07",
@@ -355,7 +414,9 @@
     ]
    },
    "confianca": 0.75,
-   "validacao_humana": false
+   "tipo": "responsabilidade",
+   "validacao_humana": false,
+   "classe": "obrigação de reparar"
   },
   {
    "id": "gpt-5.6-terra:o06",
@@ -384,7 +445,9 @@
     ]
    },
    "confianca": 0.8,
-   "validacao_humana": false
+   "tipo": "responsabilidade",
+   "validacao_humana": false,
+   "classe": "obrigação de reparar"
   },
   {
    "id": "gpt-5.6-terra:o07",
@@ -413,7 +476,9 @@
     ]
    },
    "confianca": 0.7,
-   "validacao_humana": false
+   "tipo": "responsabilidade",
+   "validacao_humana": false,
+   "classe": "imputação de responsabilidade"
   },
   {
    "id": "gpt-5.6-terra:o08",
@@ -442,7 +507,9 @@
     ]
    },
    "confianca": 0.7,
-   "validacao_humana": false
+   "tipo": "responsabilidade",
+   "validacao_humana": false,
+   "classe": "imputação de responsabilidade"
   },
   {
    "id": "gpt-5.6-terra:o09",
@@ -471,7 +538,9 @@
     ]
    },
    "confianca": 0.7,
-   "validacao_humana": false
+   "tipo": "responsabilidade",
+   "validacao_humana": false,
+   "classe": "imputação de responsabilidade"
   },
   {
    "id": "claude-opus55:o08",
@@ -496,7 +565,9 @@
     ]
    },
    "confianca": 0.95,
-   "validacao_humana": false
+   "tipo": "dever",
+   "validacao_humana": false,
+   "classe": "dever"
   },
   {
    "id": "gpt-5.6-terra:o10",
@@ -521,7 +592,9 @@
     ]
    },
    "confianca": 1.0,
-   "validacao_humana": false
+   "tipo": "dever",
+   "validacao_humana": false,
+   "classe": "dever"
   },
   {
    "id": "claude-opus55:o09",
@@ -546,7 +619,9 @@
     ]
    },
    "confianca": 0.75,
-   "validacao_humana": false
+   "tipo": "dever",
+   "validacao_humana": false,
+   "classe": "dever"
   },
   {
    "id": "gpt-5.6-terra:o11",
@@ -571,7 +646,9 @@
     ]
    },
    "confianca": 0.8,
-   "validacao_humana": false
+   "tipo": "dever",
+   "validacao_humana": false,
+   "classe": "dever"
   },
   {
    "id": "claude-opus55:o10",
@@ -600,7 +677,9 @@
     ]
    },
    "confianca": 0.9,
-   "validacao_humana": false
+   "tipo": "dever",
+   "validacao_humana": false,
+   "classe": "dever"
   },
   {
    "id": "gpt-5.6-terra:o12",
@@ -629,7 +708,9 @@
     ]
    },
    "confianca": 1.0,
-   "validacao_humana": false
+   "tipo": "dever",
+   "validacao_humana": false,
+   "classe": "dever"
   },
   {
    "id": "claude-opus55:o11",
@@ -654,7 +735,9 @@
     ]
    },
    "confianca": 0.9,
-   "validacao_humana": false
+   "tipo": "dever",
+   "validacao_humana": false,
+   "classe": "dever"
   },
   {
    "id": "gpt-5.6-terra:o13",
@@ -683,7 +766,9 @@
     ]
    },
    "confianca": 1.0,
-   "validacao_humana": false
+   "tipo": "dever",
+   "validacao_humana": false,
+   "classe": "dever"
   },
   {
    "id": "claude-opus55:o12",
@@ -708,7 +793,9 @@
     ]
    },
    "confianca": 0.75,
-   "validacao_humana": false
+   "tipo": "dever",
+   "validacao_humana": false,
+   "classe": "dever"
   },
   {
    "id": "gpt-5.6-terra:o14",
@@ -733,7 +820,9 @@
     ]
    },
    "confianca": 0.8,
-   "validacao_humana": false
+   "tipo": "dever",
+   "validacao_humana": false,
+   "classe": "dever"
   },
   {
    "id": "claude-opus55:o13",
@@ -754,7 +843,9 @@
     ]
    },
    "confianca": 0.65,
-   "validacao_humana": false
+   "tipo": "dever",
+   "validacao_humana": false,
+   "classe": "dever"
   },
   {
    "id": "gpt-5.6-terra:o15",
@@ -779,7 +870,9 @@
     ]
    },
    "confianca": 0.8,
-   "validacao_humana": false
+   "tipo": "dever",
+   "validacao_humana": false,
+   "classe": "dever"
   },
   {
    "id": "claude-opus55:o14",
@@ -804,7 +897,9 @@
     ]
    },
    "confianca": 0.7,
-   "validacao_humana": false
+   "tipo": "dever",
+   "validacao_humana": false,
+   "classe": "dever"
   },
   {
    "id": "gpt-5.6-terra:o16",
@@ -829,7 +924,9 @@
     ]
    },
    "confianca": 0.8,
-   "validacao_humana": false
+   "tipo": "dever",
+   "validacao_humana": false,
+   "classe": "dever"
   },
   {
    "id": "claude-opus55:o15",
@@ -858,7 +955,9 @@
     ]
    },
    "confianca": 0.5,
-   "validacao_humana": false
+   "tipo": "dever",
+   "validacao_humana": false,
+   "classe": "dever condicionado"
   },
   {
    "id": "gpt-5.6-terra:o17",
@@ -887,7 +986,9 @@
     ]
    },
    "confianca": 0.8,
-   "validacao_humana": false
+   "tipo": "dever",
+   "validacao_humana": false,
+   "classe": "dever condicionado"
   },
   {
    "id": "claude-opus55:o16",
@@ -912,7 +1013,9 @@
     ]
    },
    "confianca": 0.75,
-   "validacao_humana": false
+   "tipo": "dever",
+   "validacao_humana": false,
+   "classe": "dever"
   },
   {
    "id": "gpt-5.6-terra:o18",
@@ -937,7 +1040,9 @@
     ]
    },
    "confianca": 0.8,
-   "validacao_humana": false
+   "tipo": "dever",
+   "validacao_humana": false,
+   "classe": "dever"
   }
  ]
 }

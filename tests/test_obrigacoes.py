@@ -84,7 +84,8 @@ def test_dados_publicados_correspondem_as_entradas():
     corpus_txt = G.CORPUS.read_bytes().decode("utf-8").replace("\r\n", "\n")
     fonte = json.loads(G.FONTE.read_text(encoding="utf-8"))
     anotacoes = [(p.name, json.loads(p.read_text(encoding="utf-8"))) for p in sorted(G.ANOTACOES.glob("*.json"))]
-    esperado = G.gerar(corpus_txt, fonte, anotacoes)
+    curadoria = json.loads(G.CURADORIA.read_text(encoding="utf-8"))
+    esperado = G.gerar(corpus_txt, fonte, anotacoes, curadoria)
     publicado = json.loads(G.SAIDA.read_text(encoding="utf-8"))
     assert publicado == esperado
     assert publicado["fonte"]["sha256_confere"] is True
@@ -114,3 +115,23 @@ def test_pagina_tem_aba_juridico_sem_em_breve():
     assert "não validado por humanos" in painel
     assert "não constitui aconselhamento jurídico" in painel
     assert "/static/dados/obrigacoes.json" in html
+
+
+def test_curadoria_define_a_classe_e_o_padrao_e_dever():
+    cur = {"classe_por_dispositivo": {"Art. 48": "obrigação de reparar"}, "decisoes": []}
+    doc = {"anotador": "t", "obrigacoes": [_obr(), _obr(dispositivo="Art. 37", G_="devem manter", S="O controlador")]}
+    corpus = CORPUS.replace("Art. 48\t", "Art. 37\tArt. 37. O controlador e o operador devem manter registro.\nArt. 48\t", 1)
+    d = G.gerar(corpus, {}, [("t.json", doc)], cur)
+    classes = {o["dispositivo"]: o["classe"] for o in d["obrigacoes"]}
+    assert classes == {"Art. 48": "obrigação de reparar", "Art. 37": "dever"}
+    assert d["curadoria"]["decisoes"] == []
+    assert G.gerar(corpus, {}, [("t.json", doc)])["curadoria"] is None
+
+
+def test_curadoria_publicada_cobre_as_tres_decisoes():
+    publicado = json.loads(G.SAIDA.read_text(encoding="utf-8"))
+    c = publicado["curadoria"]
+    assert len(c["decisoes"]) == 3
+    assert "não foi revisada por profissional do direito" in c["natureza"].lower()
+    usadas = {o["classe"] for o in publicado["obrigacoes"]}
+    assert usadas <= set(c["classes"])
