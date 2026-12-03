@@ -76,7 +76,7 @@ THE SYSTEM SHALL registrar quatro identificadores com semânticas distintas:
 - `run_id`: identificador individual e opaco de uma execução, sem função de igualdade de conteúdo;
 - `manifest_id`: SHA-256 do envelope canônico composto por `schema_version`, `material_sha256` e `provenance_sha256`.
 
-THE SYSTEM SHALL registrar commit, estado limpo ou sujo do worktree, versão do Python e identificação das dependências em `execution`, fora dos hashes determinísticos.
+THE SYSTEM SHALL registrar em `provenance` o commit, estado clean/dirty, identificação verificável do código relevante executado quando sujo (ou limitação explícita), regras, prompts, manuais, modelos/backends/parâmetros determinísticos, Python major.minor e dependências algorítmicas declaradas relevantes. Host/SO, patch exato do Python, dependências auxiliares e metadados voláteis pertencem a `execution`, fora dos hashes determinísticos.
 
 THE SYSTEM SHALL representar campos desconhecidos explicitamente e não poderá derivar `manifest_id` de um SHA de commit.
 
@@ -157,7 +157,7 @@ THE SYSTEM SHALL registrar especialista ou papel, escopo, conclusão, evidência
 
 THE SYSTEM SHALL NOT afirmar revisão especializada quando ela não ocorreu.
 
-WHEN a interface exibir evidências, THE SYSTEM SHALL derivar seus claims do estado registrado e não inferir interpretação correta, acurácia, obrigação reconciliada ou revisão especializada.
+WHEN a interface exibir evidências, THE SYSTEM SHALL derivar seus claims do estado e resultado registrados e não inferir interpretação correta, acurácia, obrigação reconciliada ou revisão especializada. Para claims positivos de literalidade, THE SYSTEM SHALL exigir `evidence_status = known` e resultado explícito `passed`; disponibilidade isolada não comprova aprovação.
 
 ## REQ-012 — Abstenção e incerteza [MVP]
 
@@ -241,7 +241,7 @@ THE SYSTEM SHALL aceitar artefatos offline produzidos por qualquer anotador comp
 WHEN as entradas materiais e de proveniência forem idênticas
 THE SYSTEM SHALL produzir as mesmas representações canônicas, `material_sha256`, `provenance_sha256` e `manifest_id`.
 
-Mudanças restritas a `execution`, inclusive `run_id`, horários, commit, worktree, plataforma, Python ou dependências, SHALL NOT alterar esses três hashes determinísticos.
+Mudanças restritas a metadados de `execution`, inclusive `run_id`, horários, host/SO, patch exato do Python e dependências auxiliares, SHALL NOT alterar esses três hashes determinísticos. Com material idêntico, mudanças na proveniência determinística SHALL alterar `provenance_sha256` e `manifest_id`, preservando `material_sha256`.
 
 ### NFR-002 — Compatibilidade
 
@@ -265,4 +265,4 @@ A implementação SHALL NOT alterar algoritmos científicos, G, S, C ou limiares
 
 ### NFR-007 — Contextos de execução
 
-A engenharia SHALL ser remote-first no ambiente autorizado. O produto SHALL ser offline-first e não depender de execução remota. Processamento pesado SHALL NOT ser executado no notebook do fundador.
+A engenharia SHALL ser remote-first no ambiente autorizado. O produto SHALL ser offline-first e não depender de execução remota. Processamento pesado SHALL NOT ser executado no notebook do fundador. Se workspace, terminal ou subprocessos remotos autorizados não puderem ser confirmados, a execução de engenharia SHALL ser interrompida.

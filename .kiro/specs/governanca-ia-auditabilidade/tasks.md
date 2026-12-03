@@ -4,7 +4,7 @@
 
 A Sprint 1A formaliza a ADR-0002, os requisitos, o design e o backlog. As tarefas de implementação abaixo não são iniciadas automaticamente. Em especial, esta spec não autoriza a Sprint 2A.1 nem alterações no núcleo científico.
 
-A engenharia é remote-first no ambiente autorizado; o produto é offline-first. Processamento pesado não será executado no notebook do fundador.
+A engenharia é remote-first no ambiente autorizado; o produto é offline-first. Processamento pesado não será executado no notebook do fundador. Interromper a engenharia se workspace, terminal ou subprocessos remotos autorizados não puderem ser confirmados.
 
 ## TSK-001 — Aprovar contrato e vocabulário
 
@@ -22,7 +22,7 @@ A engenharia é remote-first no ambiente autorizado; o produto é offline-first.
 - **Requisitos:** REQ-001–006, REQ-009–012, REQ-015 e REQ-018.
 - **Arquivos potenciais:** novo módulo de governança e testes próprios.
 - **Dependências:** TSK-001 aprovada.
-- **Critérios de aceitação:** biblioteca padrão; validação de campos obrigatórios; exatamente os seis estados de evidência autorizados; múltiplos anotadores; perfil PANVIEIRA verifica quantidade, famílias e cegamento; os quatro identificadores têm semântica e campos incluídos/excluídos documentados; commit, estado do worktree, Python e dependências ficam em `execution`; nenhuma dependência de fornecedor.
+- **Critérios de aceitação:** biblioteca padrão; validação de campos obrigatórios; exatamente os seis estados de evidência autorizados; múltiplos anotadores; perfil PANVIEIRA verifica quantidade, famílias e cegamento; os quatro identificadores têm semântica e campos incluídos/excluídos documentados; commit, estado do worktree, identificação do código sujo relevante, regras, prompts, manuais, modelos/backends/parâmetros, Python major.minor e dependências algorítmicas relevantes ficam em `provenance`; metadados voláteis, patch do Python e dependências auxiliares ficam em `execution`; nenhuma dependência de fornecedor.
 - **Testes:** manifesto mínimo válido, campo ausente, múltiplos anotadores, versão incompatível, perfil com um anotador, famílias iguais, cegamento desconhecido, estabilidade de `material_sha256`, `provenance_sha256` e `manifest_id`, e campos de runtime.
 - **Riscos:** schema excessivamente amplo ou acoplado às verticais atuais.
 - **Esforço:** 1–1,5 dia.
@@ -34,7 +34,7 @@ A engenharia é remote-first no ambiente autorizado; o produto é offline-first.
 - **Arquivos potenciais:** módulo de integridade e testes.
 - **Dependências:** TSK-002.
 - **Critérios de aceitação:** `material_sha256`, `provenance_sha256` e `manifest_id` estáveis; `run_id` individual fora dos hashes; alteração de byte detectada; material e proveniência separados de execução; distinção documentada entre integridade e autenticidade.
-- **Testes:** reordenação de chaves, alteração de fonte, mudança apenas de timestamp ou `run_id`, rejeição de NaN/Infinity e ausência de autorreferência.
+- **Testes:** reordenação de chaves, alteração de fonte, mudança apenas de timestamp, `run_id`, host, patch do Python ou dependência auxiliar sem alterar hashes; alteração de commit, código sujo relevante, regra, modelo/backend, parâmetro, Python major.minor ou dependência algorítmica com material idêntico altera proveniência e manifest ID; rejeição de NaN/Infinity e ausência de autorreferência.
 - **Riscos:** canonicalização incompatível entre versões.
 - **Esforço:** 1 dia.
 - **Rollback:** preservar hashes existentes e retirar apenas hash canônico do sidecar.
@@ -112,7 +112,7 @@ A engenharia é remote-first no ambiente autorizado; o produto é offline-first.
 - **Arquivos potenciais:** interface, testes de texto e documentação.
 - **Dependências:** decisão específica do fundador; esta revisão não autoriza alterar a interface.
 - **Critérios de aceitação:** mantém o aviso de que não constitui aconselhamento jurídico; explicita que literalidade não prova interpretação, concordância não prova acurácia, propostas não equivalem automaticamente a obrigações reconciliadas, curadoria não equivale a revisão especializada e revisão especializada é opcional; não alega acurácia.
-- **Testes:** assertions de interface, busca por claims incompatíveis e sintaxe JavaScript.
+- **Testes:** assertions de interface, incluindo evidência literal `known` com resultado `passed`, negativo ou ausente (somente o primeiro permite claim positivo), busca por claims incompatíveis e sintaxe JavaScript.
 - **Riscos:** mudança involuntária do posicionamento do produto.
 - **Esforço:** 0,5–1 dia.
 - **Rollback:** reverter somente os textos.

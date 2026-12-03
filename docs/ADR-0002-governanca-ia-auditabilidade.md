@@ -13,7 +13,7 @@ A engenharia do projeto é **remote-first**: desenvolvimento, revisão, validaç
 
 O produto é **offline-first**: a geração, a verificação e a exportação de manifestos devem funcionar sem acesso à rede, sem serviço remoto obrigatório e sem chamadas a fornecedores externos. A execução remota é um contexto de engenharia, não um requisito para usar ou verificar o produto.
 
-Como política operacional vigente, é proibido executar processamento pesado no notebook do fundador. Processamentos de engenharia que excedam a revisão documental, inclusive testes extensos, benchmarks e builds, devem permanecer na infraestrutura remota autorizada ou no CI existente.
+Se workspace, terminal e subprocessos não puderem ser confirmados como remotos e autorizados, interromper a execução. Como política operacional vigente, é proibido executar processamento pesado no notebook do fundador. Processamentos de engenharia que excedam a revisão documental, inclusive testes extensos, benchmarks e builds, devem permanecer na infraestrutura remota autorizada ou no CI existente.
 
 - **Determinismo:** entradas materiais idênticas produzem as mesmas representações canônicas e os mesmos hashes determinísticos.
 - **Verificação:** o verificador opera localmente e sem rede; falhas ou limites de recursos são registrados como evidência, sem alterar os contratos legados.
@@ -48,7 +48,7 @@ O contrato `audit-manifest/v1` define quatro identificadores distintos:
 | Campo | Semântica |
 |---|---|
 | `material_sha256` | Hash SHA-256 do conteúdo material determinístico canonizado. |
-| `provenance_sha256` | Hash SHA-256 da proveniência determinística canonizada. |
+| `provenance_sha256` | Hash SHA-256 da proveniência determinística canonizada, incluindo código, regras, modelos e dependências algorítmicas relevantes conforme o design. |
 | `run_id` | Identificador individual, opaco e volátil de uma execução. |
 | `manifest_id` | Hash SHA-256 do envelope de versão e dos dois hashes determinísticos; identifica exatamente a combinação material-proveniência. |
 
@@ -102,7 +102,7 @@ TSK-010 é prioridade **P1**, mas esta revisão é somente documental: nenhuma i
 |---|---|
 | "Revisor humano pendente" | "Decisão de curadoria", quando houver decisão registrada; a revisão especializada permanece uma camada opcional separada. |
 | "Acurácia estimada" | Não exibir estimativa de acurácia sem avaliação semântica independente registrada como `known`. |
-| "Validação aprovada" | "Literalidade verificada" somente quando a evidência literal estiver `known`; isso não afirma validade semântica. |
+| "Validação aprovada" | "Literalidade verificada" somente quando a evidência literal estiver `known` e o resultado explícito da validação for `passed`; isso não afirma validade semântica. |
 | Proposta apresentada como obrigação | Identificar a proposta e a decisão de curadoria ou reconciliação correspondente, quando existir. |
 
 ---

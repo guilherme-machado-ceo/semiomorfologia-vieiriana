@@ -105,7 +105,15 @@ Enquanto não houver matching jurídico, registra `concordance.evidence_status =
     "sources": [],
     "manuals": [],
     "annotation_origins": [],
-    "transformations": []
+    "transformations": [],
+    "code_commit": "...",
+    "worktree_dirty": false,
+    "executed_code_sha256": { "evidence_status": "not_applicable" },
+    "rules": [],
+    "prompts": [],
+    "models_backends_parameters": [],
+    "python_major_minor": "3.12",
+    "algorithmic_dependencies": []
   },
   "material": {
     "project": "PANVIEIRA",
@@ -157,7 +165,7 @@ Enquanto não houver matching jurídico, registra `concordance.evidence_status =
 | Campo | Semântica e derivação | Inclui | Exclui |
 |---|---|---|---|
 | `material_sha256` | `sha256:` seguido do SHA-256 da serialização canônica de `material`. | `project`, `vertical`, `process_profile`, anotações, validadores, resultados, saídas, avaliações, curadoria, revisões especializadas, limitações e extensões versionadas. | `material_sha256`, `provenance_sha256`, `manifest_id`, todo `execution`, bytes de artefatos externos e valores voláteis. |
-| `provenance_sha256` | `sha256:` seguido do SHA-256 da serialização canônica de `provenance`. | Identidades e referências de fontes, hashes de bytes processados, manuais, origens de anotação e transformações versionadas. | Os três identificadores, todo `execution`, credenciais, horários de execução e qualquer valor volátil. |
+| `provenance_sha256` | `sha256:` seguido do SHA-256 da serialização canônica de `provenance`. | Identidades e referências de fontes, hashes de bytes processados, manuais, origens de anotação, transformações versionadas, `code_commit`, `worktree_dirty`, `executed_code_sha256`, regras, prompts, modelos/backends/parâmetros, Python major.minor e dependências algorítmicas relevantes. | Os três identificadores, todo `execution`, credenciais, horários de execução e qualquer valor volátil. |
 | `run_id` | Identificador opaco único de uma execução individual, gerado no início da execução. | Apenas `execution.run_id`. | Não integra hashes determinísticos e não é usado para deduplicação ou igualdade de conteúdo. |
 | `manifest_id` | `sha256:` seguido do SHA-256 do envelope canônico `{schema_version, material_sha256, provenance_sha256}`. | Somente a versão do schema e os dois hashes determinísticos. | O próprio `manifest_id`, `run_id`, `material`, `provenance` e todo `execution`; não é SHA de commit. |
 
@@ -165,9 +173,11 @@ A separação evita autorreferência: nenhum hash inclui seu próprio campo e `m
 
 ## Canonicalização
 
-A serialização canônica de `material`, `provenance` e do envelope de `manifest_id` usa JSON UTF-8 sem BOM, chaves ordenadas recursivamente, separadores fixos `,` e `:`, e exatamente um newline final (`\n`). Ela rejeita NaN e Infinity. Metadados voláteis em `execution`, inclusive `run_id`, horários, commit, estado do worktree, plataforma, Python e dependências, não participam dos hashes determinísticos.
+A serialização canônica de `material`, `provenance` e do envelope de `manifest_id` usa JSON UTF-8 sem BOM, chaves ordenadas recursivamente, separadores fixos `,` e `:`, e exatamente um newline final (`\n`). Ela rejeita NaN e Infinity. Metadados de `execution`, inclusive `run_id`, horários, host/SO, patch exato do Python e dependências auxiliares sem impacto algorítmico, não participam dos hashes determinísticos. O commit, estado clean/dirty, Python major.minor e versões das dependências algorítmicas declaradas relevantes pertencem a `provenance`; cópias em `execution`, se mantidas, devem ser coerentes. Para worktree sujo, registrar hash canônico dos caminhos e hashes dos bytes do código relevante efetivamente executado, inclusive arquivos não versionados relevantes, ou `unknown` com razão e limitação explícita de reprodutibilidade. A lista de dependências relevantes deve ser declarada e ordenada por identificador; regras, prompts, manuais, modelos, backends e parâmetros determinísticos integram a proveniência. Não duplicar esses metadados em `material` como identidade de execução; referências materiais estáveis continuam permitidas. Preservar ordem de listas semanticamente ordenadas.
 
 ## Estados de evidência
+
+`known` indica disponibilidade, não aprovação. Para validação literal, registrar resultado separado (`passed` ou `failed` quando determinado); somente `evidence_status = known` e `result = passed` autorizam o claim positivo. Ausência de resultado não equivale a aprovação.
 
 Cada campo de evidência usa `evidence_status` com exatamente um destes valores:
 
@@ -352,7 +362,9 @@ Classificações previstas:
 
 - canonicalização, os três hashes determinísticos e a ausência de autorreferência;
 - adulteração de fonte e saída;
-- mudança apenas de `execution`, inclusive `run_id`, sem mudança dos hashes determinísticos;
+- mudança apenas de metadados de execução, inclusive `run_id`, host, patch do Python e dependências auxiliares, sem mudança dos hashes determinísticos;
+- mesmo material com alteração de commit, código sujo relevante, regra, modelo/backend, parâmetro, Python major.minor ou dependência algorítmica: hash material igual, proveniência e manifest ID diferentes;
+- evidência literal `known` com resultado negativo ou ausente não autoriza claim positivo;
 - manifesto inválido;
 - path traversal;
 - múltiplos anotadores;
