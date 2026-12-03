@@ -2,14 +2,16 @@
 from __future__ import annotations
 
 from collections import OrderedDict
+from collections.abc import Mapping
 from dataclasses import dataclass, field
+from functools import singledispatch
 import hashlib
 import inspect
 import math
 from numbers import Real
 from pathlib import Path
 import re
-from typing import Any, List, Mapping, Optional, Tuple
+from typing import Any, List, Optional, Tuple
 
 import numpy as np
 
@@ -36,17 +38,31 @@ class _ValoresInvalidos(ValueError):
     """Valores não finitos ou resultados fora da faixa esperada."""
 
 
+@singledispatch
 def _congelar(valor: Any) -> Any:
-    """Converte parâmetros de identidade em uma representação imutável."""
-    if isinstance(valor, Mapping):
-        return tuple((str(chave), _congelar(item)) for chave, item in sorted(valor.items()))
-    if isinstance(valor, (list, tuple)):
-        return tuple(_congelar(item) for item in valor)
-    if isinstance(valor, set):
-        return tuple(sorted((_congelar(item) for item in valor), key=repr))
     if isinstance(valor, (str, int, float, bool, type(None))):
         return valor
     raise TypeError(f"Parâmetro de espaço não é canônico: {type(valor).__name__}")
+
+
+@_congelar.register
+def _congelar_mapeamento(valor: Mapping) -> Tuple[Tuple[str, Any], ...]:
+    return tuple((str(chave), _congelar(item)) for chave, item in sorted(valor.items()))
+
+
+@_congelar.register
+def _congelar_lista(valor: list) -> Tuple[Any, ...]:
+    return tuple(_congelar(item) for item in valor)
+
+
+@_congelar.register
+def _congelar_tupla(valor: tuple) -> Tuple[Any, ...]:
+    return tuple(_congelar(item) for item in valor)
+
+
+@_congelar.register
+def _congelar_conjunto(valor: set) -> Tuple[Any, ...]:
+    return tuple(sorted((_congelar(item) for item in valor), key=repr))
 
 
 def _descongelar(valor: Any) -> Any:
