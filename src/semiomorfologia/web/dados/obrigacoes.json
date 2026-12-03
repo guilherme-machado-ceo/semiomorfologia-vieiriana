@@ -1,10 +1,11 @@
 {
- "aviso": "Ferramenta de apoio à leitura. As obrigações são propostas por dois modelos de linguagem de famílias diferentes, conferidas literalmente contra o dispositivo; as classificações divergentes são decididas pela curadoria do projeto. Não afirma violação legal e não constitui aconselhamento jurídico. A plataforma pode ser complementada, sob contratação, por consultoria jurídica especializada.",
+ "aviso": "Ferramenta de apoio à leitura. As propostas de obrigações vêm de modelos de linguagem e são submetidas ao procedimento de conferência literal contra o dispositivo. A conferência literal não comprova que a interpretação está correta. A classificação de determinados dispositivos foi decidida pela curadoria do projeto, que não equivale a revisão jurídica especializada. A tabela não é uma lista de obrigações juridicamente validadas, não afirma cumprimento ou descumprimento da lei e não constitui aconselhamento jurídico. Na dúvida, prevalece o texto oficial. Não há registro de validação jurídica especializada neste conjunto.",
  "fonte": {
   "norma": "Lei nº 13.709, de 14 de agosto de 2018 (LGPD), texto compilado",
   "recorte": "arts. 37 a 51",
   "url": "https://www.planalto.gov.br/ccivil_03/_ato2015-2018/2018/lei/l13709compilado.htm",
   "coletado_em": "2026-12-02T13:14:21Z",
+  "coletado_em_origem": "data de modificação do HTML baixado (momento do download)",
   "arquivo": "lgpd-arts-37-51.txt",
   "sha256": "15cc3413517d4c999931951bf216f980a8ee024d894bfd03b4e82d4a79befd7b",
   "sha256_confere": true
@@ -112,7 +113,8 @@
    "confianca": 0.9,
    "tipo": "dever",
    "validacao_humana": false,
-   "classe": "dever"
+   "classe": "dever",
+   "classe_origem": "padrao_gerador"
   },
   {
    "id": "gpt-5.6-terra:o01",
@@ -139,7 +141,8 @@
    "confianca": 1.0,
    "tipo": "dever",
    "validacao_humana": false,
-   "classe": "dever"
+   "classe": "dever",
+   "classe_origem": "padrao_gerador"
   },
   {
    "id": "claude-opus55:o02",
@@ -162,7 +165,8 @@
    "confianca": 0.55,
    "tipo": "dever",
    "validacao_humana": false,
-   "classe": "dever"
+   "classe": "dever",
+   "classe_origem": "padrao_gerador"
   },
   {
    "id": "gpt-5.6-terra:o02",
@@ -189,7 +193,8 @@
    "confianca": 0.8,
    "tipo": "dever",
    "validacao_humana": false,
-   "classe": "dever"
+   "classe": "dever",
+   "classe_origem": "padrao_gerador"
   },
   {
    "id": "claude-opus55:o03",
@@ -220,7 +225,8 @@
    "confianca": 0.9,
    "tipo": "dever",
    "validacao_humana": false,
-   "classe": "dever"
+   "classe": "dever",
+   "classe_origem": "padrao_gerador"
   },
   {
    "id": "gpt-5.6-terra:o03",
@@ -251,7 +257,8 @@
    "confianca": 1.0,
    "tipo": "dever",
    "validacao_humana": false,
-   "classe": "dever"
+   "classe": "dever",
+   "classe_origem": "padrao_gerador"
   },
   {
    "id": "claude-opus55:o04",
@@ -278,7 +285,8 @@
    "confianca": 0.5,
    "tipo": "dever",
    "validacao_humana": false,
-   "classe": "dever"
+   "classe": "dever",
+   "classe_origem": "padrao_gerador"
   },
   {
    "id": "claude-opus55:o05",
@@ -305,7 +313,8 @@
    "confianca": 0.95,
    "tipo": "dever",
    "validacao_humana": false,
-   "classe": "dever"
+   "classe": "dever",
+   "classe_origem": "padrao_gerador"
   },
   {
    "id": "gpt-5.6-terra:o04",
@@ -332,7 +341,8 @@
    "confianca": 1.0,
    "tipo": "dever",
    "validacao_humana": false,
-   "classe": "dever"
+   "classe": "dever",
+   "classe_origem": "padrao_gerador"
   },
   {
    "id": "claude-opus55:o06",
@@ -359,7 +369,8 @@
    "confianca": 0.7,
    "tipo": "dever",
    "validacao_humana": false,
-   "classe": "dever"
+   "classe": "dever",
+   "classe_origem": "padrao_gerador"
   },
   {
    "id": "gpt-5.6-terra:o05",
@@ -386,7 +397,8 @@
    "confianca": 0.8,
    "tipo": "dever",
    "validacao_humana": false,
-   "classe": "dever"
+   "classe": "dever",
+   "classe_origem": "padrao_gerador"
   },
   {
    "id": "claude-opus55:o07",
@@ -417,7 +429,8 @@
    "confianca": 0.75,
    "tipo": "responsabilidade",
    "validacao_humana": false,
-   "classe": "obrigação de reparar"
+   "classe": "obrigação de reparar",
+   "classe_origem": "curadoria"
   },
   {
    "id": "gpt-5.6-terra:o06",
@@ -448,7 +461,8 @@
    "confianca": 0.8,
    "tipo": "responsabilidade",
    "validacao_humana": false,
-   "classe": "obrigação de reparar"
+   "classe": "obrigação de reparar",
+   "classe_origem": "curadoria"
   },
   {
    "id": "gpt-5.6-terra:o07",
@@ -479,7 +493,8 @@
    "confianca": 0.7,
    "tipo": "responsabilidade",
    "validacao_humana": false,
-   "classe": "imputação de responsabilidade"
+   "classe": "imputação de responsabilidade",
+   "classe_origem": "curadoria"
   },
   {
    "id": "gpt-5.6-terra:o08",
@@ -510,7 +525,8 @@
    "confianca": 0.7,
    "tipo": "responsabilidade",
    "validacao_humana": false,
-   "classe": "imputação de responsabilidade"
+   "classe": "imputação de responsabilidade",
+   "classe_origem": "curadoria"
   },
   {
    "id": "gpt-5.6-terra:o09",
@@ -541,7 +557,8 @@
    "confianca": 0.7,
    "tipo": "responsabilidade",
    "validacao_humana": false,
-   "classe": "imputação de responsabilidade"
+   "classe": "imputação de responsabilidade",
+   "classe_origem": "curadoria"
   },
   {
    "id": "claude-opus55:o08",
@@ -568,7 +585,8 @@
    "confianca": 0.95,
    "tipo": "dever",
    "validacao_humana": false,
-   "classe": "dever"
+   "classe": "dever",
+   "classe_origem": "padrao_gerador"
   },
   {
    "id": "gpt-5.6-terra:o10",
@@ -595,7 +613,8 @@
    "confianca": 1.0,
    "tipo": "dever",
    "validacao_humana": false,
-   "classe": "dever"
+   "classe": "dever",
+   "classe_origem": "padrao_gerador"
   },
   {
    "id": "claude-opus55:o09",
@@ -622,7 +641,8 @@
    "confianca": 0.75,
    "tipo": "dever",
    "validacao_humana": false,
-   "classe": "dever"
+   "classe": "dever",
+   "classe_origem": "padrao_gerador"
   },
   {
    "id": "gpt-5.6-terra:o11",
@@ -649,7 +669,8 @@
    "confianca": 0.8,
    "tipo": "dever",
    "validacao_humana": false,
-   "classe": "dever"
+   "classe": "dever",
+   "classe_origem": "padrao_gerador"
   },
   {
    "id": "claude-opus55:o10",
@@ -680,7 +701,8 @@
    "confianca": 0.9,
    "tipo": "dever",
    "validacao_humana": false,
-   "classe": "dever"
+   "classe": "dever",
+   "classe_origem": "padrao_gerador"
   },
   {
    "id": "gpt-5.6-terra:o12",
@@ -711,7 +733,8 @@
    "confianca": 1.0,
    "tipo": "dever",
    "validacao_humana": false,
-   "classe": "dever"
+   "classe": "dever",
+   "classe_origem": "padrao_gerador"
   },
   {
    "id": "claude-opus55:o11",
@@ -738,7 +761,8 @@
    "confianca": 0.9,
    "tipo": "dever",
    "validacao_humana": false,
-   "classe": "dever"
+   "classe": "dever",
+   "classe_origem": "padrao_gerador"
   },
   {
    "id": "gpt-5.6-terra:o13",
@@ -769,7 +793,8 @@
    "confianca": 1.0,
    "tipo": "dever",
    "validacao_humana": false,
-   "classe": "dever"
+   "classe": "dever",
+   "classe_origem": "padrao_gerador"
   },
   {
    "id": "claude-opus55:o12",
@@ -796,7 +821,8 @@
    "confianca": 0.75,
    "tipo": "dever",
    "validacao_humana": false,
-   "classe": "dever"
+   "classe": "dever",
+   "classe_origem": "padrao_gerador"
   },
   {
    "id": "gpt-5.6-terra:o14",
@@ -823,7 +849,8 @@
    "confianca": 0.8,
    "tipo": "dever",
    "validacao_humana": false,
-   "classe": "dever"
+   "classe": "dever",
+   "classe_origem": "padrao_gerador"
   },
   {
    "id": "claude-opus55:o13",
@@ -846,7 +873,8 @@
    "confianca": 0.65,
    "tipo": "dever",
    "validacao_humana": false,
-   "classe": "dever"
+   "classe": "dever",
+   "classe_origem": "padrao_gerador"
   },
   {
    "id": "gpt-5.6-terra:o15",
@@ -873,7 +901,8 @@
    "confianca": 0.8,
    "tipo": "dever",
    "validacao_humana": false,
-   "classe": "dever"
+   "classe": "dever",
+   "classe_origem": "padrao_gerador"
   },
   {
    "id": "claude-opus55:o14",
@@ -900,7 +929,8 @@
    "confianca": 0.7,
    "tipo": "dever",
    "validacao_humana": false,
-   "classe": "dever"
+   "classe": "dever",
+   "classe_origem": "padrao_gerador"
   },
   {
    "id": "gpt-5.6-terra:o16",
@@ -927,7 +957,8 @@
    "confianca": 0.8,
    "tipo": "dever",
    "validacao_humana": false,
-   "classe": "dever"
+   "classe": "dever",
+   "classe_origem": "padrao_gerador"
   },
   {
    "id": "claude-opus55:o15",
@@ -958,7 +989,8 @@
    "confianca": 0.5,
    "tipo": "dever",
    "validacao_humana": false,
-   "classe": "dever condicionado"
+   "classe": "dever condicionado",
+   "classe_origem": "curadoria"
   },
   {
    "id": "gpt-5.6-terra:o17",
@@ -989,7 +1021,8 @@
    "confianca": 0.8,
    "tipo": "dever",
    "validacao_humana": false,
-   "classe": "dever condicionado"
+   "classe": "dever condicionado",
+   "classe_origem": "curadoria"
   },
   {
    "id": "claude-opus55:o16",
@@ -1016,7 +1049,8 @@
    "confianca": 0.75,
    "tipo": "dever",
    "validacao_humana": false,
-   "classe": "dever"
+   "classe": "dever",
+   "classe_origem": "padrao_gerador"
   },
   {
    "id": "gpt-5.6-terra:o18",
@@ -1043,7 +1077,8 @@
    "confianca": 0.8,
    "tipo": "dever",
    "validacao_humana": false,
-   "classe": "dever"
+   "classe": "dever",
+   "classe_origem": "padrao_gerador"
   }
  ]
 }

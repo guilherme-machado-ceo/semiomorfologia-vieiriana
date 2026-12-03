@@ -1,11 +1,11 @@
-# Semiomorfologia Vieiriana
+# PANVIEIRA — Semiomorfologia Vieiriana
 
-> Framework agnóstico de extração de analogias nas 4 morfologias naturais
-> Transposição computacional do Algoritmo PANVIEIRA
+> Framework experimental de inteligência documental com rastreabilidade de fonte.
+> Pesquisa em invariantes semióticos e aplicações experimentais em Humanidades e documentos regulatórios.
 >
 > **v3.1.0** — TAP-PAN, CSI, Diálogo com Algoritmos, Grafos Bipartidos, Extensão Quântica e Extratores com Dados Reais
 
-[![Python 3.8+](https://img.shields.io/badge/Python-3.8%2B-blue.svg)](https://www.python.org/downloads/) [![License](https://img.shields.io/badge/License-Semiomorfologica_Vieiriana-green.svg)](LICENSE) [![DOI](https://img.shields.io/badge/DOI-10.5281%2Fzenodo.20367826-blue.svg)](https://doi.org/10.5281/zenodo.20367826) [![Version](https://img.shields.io/badge/version-3.1.0-orange.svg)](https://github.com/guilherme-machado-ceo/semiomorfologia-vieiriana) [![Tests 136](https://img.shields.io/badge/tests-136%20passed-success.svg)](tests/)
+[![Python 3.10+](https://img.shields.io/badge/Python-3.10%2B-blue.svg)](https://www.python.org/downloads/) [![License](https://img.shields.io/badge/License-Semiomorfologica_Vieiriana-green.svg)](LICENSE) [![DOI](https://img.shields.io/badge/DOI-10.5281%2Fzenodo.20367826-blue.svg)](https://doi.org/10.5281/zenodo.20367826) [![Version](https://img.shields.io/badge/version-3.1.0-orange.svg)](https://github.com/guilherme-machado-ceo/semiomorfologia-vieiriana)
 
 ---
 
@@ -33,10 +33,7 @@ padrão agnóstico instanciável em qualquer sistema semiótico.
 
 ## O que é
 
-Este projeto formaliza algoritmicamente a estilística barroca de Vieira —
-especificamente o processo de **reiteração enfática**, a **redução de N termos
-a 1 genérico** e o **paralelismo sintático** — como um sistema computacional
-de descoberta de analogias entre domínios naturais.
+Este projeto é um framework experimental para análise estrutural de textos e organização de corpus. As aplicações públicas associam propostas de anotação às fontes e expõem limites metodológicos; não apresentam resultados como validação científica independente concluída.
 
 Baseado no Algoritmo PANVIEIRA, o framework opera com quatro operações
 fundamentais: **ABSTRACT, EXPAND, SERIALIZE, CONTRACT**, com propriedade de
@@ -155,9 +152,7 @@ reais com fallback gracefully degradado:
 | `ExtratorAnimal` | GBIF (Species API) | Dados morfológicos canônicos |
 | `ExtratorHumano` | Wikidata (SPARQL) | Dados biológicos de referência |
 
-O design é **offline-first**: quando não há conexão com a API, cada extrator
-usa um catálogo embutido de propriedades reais, garantindo resultados
-determinísticos e reproduzíveis em qualquer ambiente.
+O design é **offline-first**: quando não há conexão com a API, cada extrator usa catálogos embutidos. O backend lexical `hash_bow` é explícito; o backend denso local é opt-in e experimental. APIs externas são usadas somente quando disponíveis.
 
 ---
 
@@ -173,7 +168,7 @@ Antes de começar, verifique se você tem os seguintes itens instalados:
 
 | Item | Versão Mínima | Como Verificar | Link de Download |
 |------|--------------|----------------|-----------------|
-| **Python** | 3.8+ | `python --version` | [python.org/downloads](https://www.python.org/downloads/) |
+| **Python** | 3.10+ | `python --version` | [python.org/downloads](https://www.python.org/downloads/) |
 | **pip** | 21.0+ | `pip --version` | Incluído no Python 3.8+ |
 | **Git** | 2.30+ | `git --version` | [git-scm.com](https://git-scm.com/) |
 
@@ -237,9 +232,7 @@ Escolha apenas um:
     pip install -e .
 
 Isso instala apenas as dependências essenciais: numpy, scipy, scikit-learn.
-Ocupa ~50 MB de disco e funciona em 4 GB de RAM. Inclui todos os 136 testes,
-os 4 extratores com catálogos embutidos, TAP-PAN, CSI, Hylomorphism, MapReduce,
-KMeans, Grafos Bipartidos e Anti-Unificação.
+Ocupa ~50 MB de disco e funciona em 4 GB de RAM. Inclui os testes do repositório, os 4 extratores com catálogos embutidos, TAP-PAN, CSI, Hylomorphism, MapReduce, KMeans, Grafos Bipartidos e Anti-Unificação.
 
 **Modo com Embeddings Semânticos (requer ~8 GB de RAM):**
 
@@ -278,9 +271,7 @@ Execute os testes para confirmar que tudo está funcionando:
 
     python -m pytest tests/ -v
 
-Você deve ver `95 passed` (ou mais). Qualquer falha indica um problema
-de instalação — consulte a seção [Solução de Problemas](#8-solução-de-problemas)
-abaixo.
+Todos os testes devem passar. Qualquer falha indica um problema de instalação — consulte a seção [Solução de Problemas](#8-solução-de-problemas) abaixo.
 
 ### 4. Primeiro Exemplo Prático (5 minutos)
 
@@ -522,7 +513,7 @@ Para equipes que desejam utilizar o framework em projetos de pesquisa:
     pip install -e ".[embeddings]"         # Com embeddings semânticos
     pip install -e ".[all]"                # Completa (embeddings + quantum)
     pip install -e ".[quantum]"            # Módulo quântico experimental
-    python -m pytest tests/ -v             # 136 passed
+    python -m pytest tests/ -v             # Todos os testes devem passar
 
 ---
 
@@ -578,3 +569,21 @@ Contato: guilhermemachado@hubstry.onmicrosoft.com | www.hubstry.dev
 ---
 
 **Desenvolvido por Guilherme Gonçalves Machado | Hubstry Deep Tech © 2026**
+
+## Verticais e limites
+
+A interface web disponibiliza demonstrações experimentais em Humanidades, com análise de séries paralelas em sermões de Antônio Vieira, e em documentos regulatórios, com propostas de obrigações referentes ao recorte dos artigos 37 a 51 da LGPD.
+
+A vertical Jurídico é ferramenta de apoio à leitura e não constitui aconselhamento jurídico. A literalidade de um trecho não comprova a interpretação correta. A concordância entre modelos não comprova acurácia. As propostas não equivalem a obrigações juridicamente validadas. A curadoria do projeto não equivale a revisão especializada, e não há registro de validação jurídica especializada neste conjunto.
+
+A arquitetura de garantia por processo está registrada na [ADR-0001](docs/ADR-0001-garantia-por-processo.md), aceita. A [ADR-0002](docs/ADR-0002-governanca-ia-auditabilidade.md) permanece proposta: documenta a arquitetura de governança e auditabilidade, mas manifestos, verificador independente e evidence packs não estão disponíveis nesta versão.
+
+Campos legados como `validacao`, `validacao_humana` e `validadas_por_humano` são preservados por compatibilidade histórica. Eles não fundamentam selos, badges ou contadores de aprovação.
+
+## Projetos-piloto
+
+A Hubstry Deep Tech desenvolve projetos-piloto e provas de conceito de inteligência documental com escopo delimitado, fontes identificadas e critérios de avaliação acordados. A demonstração pública está em [PANVIEIRA](https://panvieira.hubstry.dev/). Para conversar sobre um projeto-piloto, acesse o [LinkedIn de Guilherme Gonçalves Machado](https://www.linkedin.com/in/guilhermegoncalvesmachado).
+
+### Aviso jurídico canônico
+
+Ferramenta de apoio à leitura. As propostas de obrigações vêm de modelos de linguagem e são submetidas ao procedimento de conferência literal contra o dispositivo. A conferência literal não comprova que a interpretação está correta. A classificação de determinados dispositivos foi decidida pela curadoria do projeto, que não equivale a revisão jurídica especializada. A tabela não é uma lista de obrigações juridicamente validadas, não afirma cumprimento ou descumprimento da lei e não constitui aconselhamento jurídico. Na dúvida, prevalece o texto oficial. Não há registro de validação jurídica especializada neste conjunto.

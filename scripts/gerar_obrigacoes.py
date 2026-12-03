@@ -38,11 +38,13 @@ SAIDA = RAIZ / "src" / "semiomorfologia" / "web" / "dados" / "obrigacoes.json"
 PAPEIS = ("G", "S", "C")
 MOTIVOS = ("sem_G", "confianca_invalida", "dispositivo_inexistente", "trecho_inexistente",
            "trecho_so_dentro_de_palavra", "papel_fora_do_trecho")
-AVISO = ("Ferramenta de apoio à leitura. As obrigações são propostas por dois modelos de linguagem "
-         "de famílias diferentes, conferidas literalmente contra o dispositivo; as classificações "
-         "divergentes são decididas pela curadoria do projeto. Não afirma violação legal e não "
-         "constitui aconselhamento jurídico. A plataforma pode ser complementada, sob contratação, "
-         "por consultoria jurídica especializada.")
+AVISO = ("Ferramenta de apoio à leitura. As propostas de obrigações vêm de modelos de linguagem "
+         "e são submetidas ao procedimento de conferência literal contra o dispositivo. A conferência "
+         "literal não comprova que a interpretação está correta. A classificação de determinados "
+         "dispositivos foi decidida pela curadoria do projeto, que não equivale a revisão jurídica "
+         "especializada. A tabela não é uma lista de obrigações juridicamente validadas, não afirma "
+         "cumprimento ou descumprimento da lei e não constitui aconselhamento jurídico. Na dúvida, "
+         "prevalece o texto oficial. Não há registro de validação jurídica especializada neste conjunto.")
 
 
 def _nulo(v):
@@ -166,8 +168,9 @@ def _fonte(fonte, corpus_txt):
     sha = hashlib.sha256(corpus_txt.encode("utf-8")).hexdigest()
     return {
         "norma": fonte.get("norma"), "recorte": fonte.get("recorte"), "url": fonte.get("url"),
-        "coletado_em": fonte.get("coletado_em"), "arquivo": fonte.get("arquivo"),
-        "sha256": sha,
+        "coletado_em": fonte.get("coletado_em"),
+        "coletado_em_origem": fonte.get("coletado_em_origem"),
+        "arquivo": fonte.get("arquivo"), "sha256": sha,
         "sha256_confere": sha == fonte.get("sha256"),
     }
 
@@ -185,8 +188,11 @@ def _auditoria(brutas, aceitas, descartes):
 
 
 def _classe(o, curadoria):
-    """Classe publicada: decisão do curador para o dispositivo, senão "dever"."""
-    return (curadoria or {}).get("classe_por_dispositivo", {}).get(o["dispositivo"], "dever")
+    """Classe publicada e sua origem registrada, sem alterar o valor substantivo."""
+    classes = (curadoria or {}).get("classe_por_dispositivo", {})
+    if o["dispositivo"] in classes:
+        return classes[o["dispositivo"]], "curadoria"
+    return "dever", "padrao_gerador"
 
 
 def _resumo_curadoria(curadoria):
@@ -202,7 +208,7 @@ def gerar(corpus_txt, fonte, anotacoes, curadoria=None):
     ordem = {r: i for i, r in enumerate(dispositivos)}
     aceitas, descartes, brutas = _classificar(anotacoes, dispositivos)
     for o in aceitas:
-        o["classe"] = _classe(o, curadoria)
+        o["classe"], o["classe_origem"] = _classe(o, curadoria)
     aceitas.sort(key=lambda x: (ordem[x["dispositivo"]], x["posicoes"]["G"][0], x["id"]))
     usados = {o["dispositivo"] for o in aceitas}
     return {

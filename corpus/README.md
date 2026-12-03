@@ -1,17 +1,17 @@
 # Corpus PANVIEIRA (v1)
 
-Texto-base: transcrições do Wikisource em português (domínio público), com a ortografia das transcrições preservada. O Sermão da Sexagésima é subpágina de *Sermões do padre Antonio Vieira* (Lisboa, J.M.C. Seabra e T.Q. Antunes, 1855). Os outros dois sermões são páginas avulsas do Wikisource; a edição-fonte dessas transcrições e as datas indicadas nos títulos (1640 e 1670) ainda precisam ser conferidas.
+Texto-base: transcrições do Wikisource em português; edição-fonte indicada quando conferida. O Sermão da Sexagésima é subpágina de *Sermões do padre Antonio Vieira* (Lisboa, J.M.C. Seabra e T.Q. Antunes, 1855). Os outros dois sermões são páginas avulsas do Wikisource; a edição-fonte dessas transcrições e as datas indicadas nos títulos (1640 e 1670) ainda precisam ser conferidas.
 
 | Arquivo | Conteúdo |
 |---|---|
 | `corpus-panvieira-wikisource-v1.json` | 3 sermões (Sexagésima; Pelo Bom Sucesso das Armas de Portugal contra as de Holanda; Do Mandato), 104 parágrafos numerados, com página, revisão, URL, data de coleta e SHA-256 de cada texto |
-| `manual-anotacao-v3.txt` | Manual de anotação **vigente** (v3), usado nas anotações cegas da pasta `anotacoes/` |
+| `manual-anotacao-v3.txt` | Manual de anotação **vigente** (v3), usado nas anotações da pasta `anotacoes/` |
 | `manual-anotacao-v2.txt` | Manual anterior (v2), mantido para histórico |
-| `anotacoes/claude-opus55-manual-v3.jsonl` | Anotação cega do Claude Opus 5.5 com o manual v3 (um registro por bloco de parágrafos) |
-| `anotacoes/gemini4argon-manual-v3.jsonl` | Anotação cega do Gemini 4 Argon com o manual v3; o bloco 1 da Sexagésima falhou por tempo esgotado e foi refeito (vale a última resposta bem-sucedida) |
+| `anotacoes/claude-opus55-manual-v3.jsonl` | Anotação do Claude Opus 5.5 com o manual v3 (um registro por bloco de parágrafos) |
+| `anotacoes/gemini4argon-manual-v3.jsonl` | Anotação do Gemini 4 Argon com o manual v3; o bloco 1 da Sexagésima falhou por tempo esgotado e foi refeito (vale a última resposta bem-sucedida) |
 | `anotacoes/correspondencia-v3.csv` | Correspondência entre os anotadores gerada por `scripts/gerar_concordancia.py` (casamento bipartido ótimo, pontuação e mapeamento de ramos) |
 
-As anotações são **propostas de modelos**, não conjunto-ouro. As divergências entre anotadores são decididas pela curadoria do projeto, com fundamento registrado (ver `docs/ADR-0001-garantia-por-processo.md`).
+As anotações são **propostas de modelos**, não conjunto-ouro. As divergências entre anotadores poderão ser decididas pela curadoria do projeto, com fundamento registrado. Nos sermões, não há registro de decisão de curadoria. Na vertical Jurídico, as decisões existentes estão registradas em `corpus/juridico/curadoria/curadoria.json`.
 
 Os exemplos dos manuais v2 e v3 foram tirados dos próprios sermões anotados (entre eles a ocorrência canônica abaixo). O reconhecimento desses trechos pelos modelos não é evidência independente; a medição futura deve separar um conjunto de desenvolvimento do manual de um conjunto de medição.
 
@@ -28,7 +28,7 @@ O padrão anotado foi descrito pela crítica antes da sua formalização computa
 - HADDAD, Jamil Almansur. *Vieira e o Barroco Brasileiro*. São Paulo: Companhia Editora Nacional, 1957, especialmente p. 14-15, onde a série paralela da Sexagésima é reduzida a um só termo genérico. Haddad caracteriza também a "tendência à circularidade do estilo" e o "estilo de estase" (ver `docs/TEORIA.md`).
 - A expressão "pluralidade de forma unitária", usada no site e no paper, deve ser conferida contra o texto de Haddad antes de ser atribuída a ele entre aspas.
 
-**Contribuição do PANVIEIRA** (distinta da de Haddad): formalização da estrutura como tupla ⟨G, {Sᵢ}, {Cᵢ}⟩, critérios operacionais de inclusão (manual v3), anotação reprodutível do corpus e medida da reconhecibilidade do padrão por anotadores independentes.
+**Contribuição do PANVIEIRA** (distinta da de Haddad): formalização da estrutura como tupla ⟨G, {Sᵢ}, {Cᵢ}⟩, critérios operacionais de inclusão (manual v3), registro das anotações do corpus e medida da reconhecibilidade do padrão por anotadores distintos, sem afirmar independência estatística. Os exemplos do manual incluem material dos próprios sermões anotados.
 
 ## Ocorrência canônica
 
