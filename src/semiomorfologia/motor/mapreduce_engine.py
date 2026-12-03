@@ -1,143 +1,220 @@
 """
-Motor MapReduce PANVIEIRA
+Motor MapReduce PANVIEIRA.
 
-Implementa as operações EXPAND e CONTRACT usando o paradigma MapReduce:
+Implementa EXPAND e CONTRACT no paradigma MapReduce:
     EXPAND ≈ Map: G x {(Sᵢ,Cᵢ)} -> {Sᵢ⊗G⊗Cᵢ}
     CONTRACT ≈ Reduce: {eᵢ} -> G
 
-Permite processamento paralelo de grandes volumes de dados semióticos
-(Big Data Semiótico) usando concurrent.futures.
+A fase EXPAND mantém a ordem dos pares de entrada. Falhas ordinárias são
+coletadas integralmente e interrompem o pipeline antes da redução.
 """
-from typing import List, Dict, Callable, Any, Optional, Tuple
+from collections import Counter
 from concurrent.futures import ThreadPoolExecutor, as_completed
-from functools import partial
+from dataclasses import dataclass
+from typing import Any, Callable, Dict, List, Optional, Tuple
+
 import numpy as np
 
 from .invariante import extrair_invariante
 
 
+@dataclass(frozen=True)
+class FalhaExpansao:
+    """Registro imutável de uma falha ordinária em um par de EXPAND."""
+
+    indice: int
+    s: str
+    c: str
+    tipo_excecao: str
+    mensagem: str
+    excecao: Exception
+
+
+class ErroExpansao(RuntimeError):
+    """Falha fechada de EXPAND, com diagnósticos e resultados parciais.
+
+    ``falhas`` é ordenada pela posição do par na entrada. ``parciais`` fica
+    alinhada à mesma entrada, com ``None`` nas posições que falharam.
+    """
+
+    def __init__(
+        self,
+        falhas: Tuple[FalhaExpansao, ...],
+        parciais: Tuple[Optional[str], ...],
+    ) -> None:
+        self.falhas = falhas
+        self.parciais = parciais
+        super().__init__(f"EXPAND falhou em {len(falhas)} par(es)")
+
+
 class MapReduceEngine:
-    """
-    Motor MapReduce para o padrão PANVIEIRA.
+    """Motor MapReduce para o padrão PANVIEIRA."""
 
-    EXPAND é análogo à fase Map (transformar entrada em pares),
-    CONTRACT é análogo à fase Reduce (agregar ao genérico).
-    """
-
-    def __init__(self, compor: Optional[Callable] = None,
-                 n_workers: int = 4):
+    def __init__(self, compor: Optional[Callable] = None, n_workers: int = 4):
         self.compor = compor or self._compor_padrao
         self.n_workers = n_workers
 
     def _compor_padrao(self, s: str, g: str, c: str) -> str:
         return f"{s} {g} {c}"
 
-    def map_expand(self, g: str, pares: List[Tuple[str, str]],
-                   n_workers: Optional[int] = None) -> List[str]:
-        """
-        Fase MAP (EXPAND paralelo).
+    def _expandir_par(self, indice: int, s: str, g: str, c: str) -> Tuple[int, str]:
+        instancia = self.compor(s, g, c)
+        if not isinstance(instancia, str):
+            raise TypeError(
+                f"EXPAND retornou {type(instancia).__name__}; esperada uma string"
+            )
+        return indice, instancia
 
-        Gera instâncias em paralelo: cada (Sᵢ, Cᵢ) é processado
-        independentemente para produzir Sᵢ ⊗ G ⊗ Cᵢ.
+    @staticmethod
+    def _registrar_falha(
+        falhas: List[FalhaExpansao],
+        indice: int,
+        s: str,
+        c: str,
+        excecao: Exception,
+    ) -> None:
+        falhas.append(
+            FalhaExpansao(
+                indice=indice,
+                s=s,
+                c=c,
+                tipo_excecao=type(excecao).__name__,
+                mensagem=str(excecao),
+                excecao=excecao,
+            )
+        )
 
-        Args:
-            g: Termo genérico (invariante)
-            pares: Lista de (diferenciador, locus)
-            n_workers: Número de threads (default: self.n_workers)
+    def _expandir_sequencialmente(
+        self,
+        g: str,
+        pares: List[Tuple[str, str]],
+        parciais: List[Optional[str]],
+        falhas: List[FalhaExpansao],
+    ) -> None:
+        for indice, (s, c) in enumerate(pares):
+            try:
+                _, instancia = self._expandir_par(indice, s, g, c)
+                parciais[indice] = instancia
+            except Exception as excecao:
+                self._registrar_falha(falhas, indice, s, c, excecao)
 
-        Returns:
-            Lista de instâncias expandidas
+    def _expandir_paralelamente(
+        self,
+        g: str,
+        pares: List[Tuple[str, str]],
+        workers: int,
+        parciais: List[Optional[str]],
+        falhas: List[FalhaExpansao],
+    ) -> None:
+        with ThreadPoolExecutor(max_workers=workers) as executor:
+            futuros = {
+                executor.submit(self._expandir_par, indice, s, g, c): (indice, s, c)
+                for indice, (s, c) in enumerate(pares)
+            }
+            for futuro in as_completed(futuros):
+                indice, s, c = futuros[futuro]
+                try:
+                    _, instancia = futuro.result()
+                    parciais[indice] = instancia
+                except Exception as excecao:
+                    self._registrar_falha(falhas, indice, s, c, excecao)
+
+    @staticmethod
+    def _lancar_falhas(
+        falhas: List[FalhaExpansao], parciais: List[Optional[str]]
+    ) -> None:
+        falhas_ordenadas = tuple(sorted(falhas, key=lambda falha: falha.indice))
+        erro = ErroExpansao(falhas_ordenadas, tuple(parciais))
+        raise erro from falhas_ordenadas[0].excecao
+
+    def map_expand(
+        self,
+        g: str,
+        pares: List[Tuple[str, str]],
+        n_workers: Optional[int] = None,
+    ) -> List[str]:
+        """Expande pares preservando a ordem original da entrada.
+
+        Cada par é avaliado, mesmo depois de uma falha ordinária. Se existir
+        qualquer falha, lança :class:`ErroExpansao` com as falhas ordenadas e
+        os resultados parciais alinhados à entrada. ``KeyboardInterrupt``,
+        ``SystemExit`` e outras subclasses de ``BaseException`` não são
+        convertidas em registros de falha. No caminho paralelo, tarefas já
+        iniciadas podem terminar antes de o executor encerrar.
         """
         workers = n_workers or self.n_workers
-        func = partial(lambda g, par: self.compor(par[0], g, par[1]), g)
+        parciais: List[Optional[str]] = [None] * len(pares)
+        falhas: List[FalhaExpansao] = []
 
         if workers <= 1 or len(pares) <= 1:
-            return [self.compor(s, g, c) for s, c in pares]
+            self._expandir_sequencialmente(g, pares, parciais, falhas)
+        else:
+            self._expandir_paralelamente(g, pares, workers, parciais, falhas)
 
-        instancias = []
-        with ThreadPoolExecutor(max_workers=workers) as executor:
-            futuros = {executor.submit(self.compor, s, g, c): (s, c)
-                       for s, c in pares}
-            for futuro in as_completed(futuros):
-                try:
-                    instancias.append(futuro.result())
-                except Exception as e:
-                    s, c = futuros[futuro]
-                    instancias.append(f"ERRO: {s} + {g} + {c} -> {e}")
+        if falhas:
+            self._lancar_falhas(falhas, parciais)
 
-        return instancias
+        return [instancia for instancia in parciais if instancia is not None]
 
-    def reduce_contract(self, instancias: List[str],
-                        reduzir: Optional[Callable] = None) -> Dict[str, Any]:
-        """
-        Fase REDUCE (CONTRACT).
-
-        Agrega instâncias ao genérico G, preservando metadados
-        dos diferenciadores (Proposição 1).
-
-        Returns:
-            Dict com 'G' (genérico), 'n' (total), 'metadados'
-        """
+    def reduce_contract(
+        self, instancias: List[str], reduzir: Optional[Callable] = None
+    ) -> Dict[str, Any]:
+        """Agrega instâncias ao genérico G, preservando metadados."""
         if not instancias:
-            return {'G': '', 'n': 0, 'metadados': []}
+            return {"G": "", "n": 0, "metadados": []}
 
         if reduzir:
             g = reduzir(instancias)
         else:
-            # Redução semântica via centróide de embeddings
             g = self._reducao_semantica(instancias)
 
-        return {
-            'G': g,
-            'n': len(instancias),
-            'metadados': instancias  # metadados dos Sᵢ, Cᵢ
-        }
+        return {"G": g, "n": len(instancias), "metadados": instancias}
 
     def _reducao_semantica(self, instancias: List[str]) -> str:
-        """
-        Redução (CONTRACT): primeiro o invariante sintático comum a todas as
-        instâncias; só sem token comum recorre à instância mais próxima do
-        centróide de embeddings.
-        """
+        """Extrai o invariante ou usa a instância mais próxima do centróide."""
         g = extrair_invariante(instancias)
         if g:
             return g
-        try:
-            from semiomorfologia.similaridade.semantica import MotorSemantico
-            motor = MotorSemantico()
-            embeddings = [motor.vetorizar(inst) for inst in instancias]
-            validos = [(inst, emb) for inst, emb in zip(instancias, embeddings) if emb is not None]
 
-            if len(validos) >= 2:
-                mats = [np.array(e) for _, e in validos]
-                cent = np.mean(mats, axis=0)
-                melhor_sim = -1
-                melhor_inst = validos[0][0]
-                for inst, mat in validos:
-                    norm = np.linalg.norm(mat)
-                    norm_c = np.linalg.norm(cent)
-                    if norm > 0 and norm_c > 0:
-                        sim = np.dot(mat, cent) / (norm * norm_c)
-                        if sim > melhor_sim:
-                            melhor_sim = sim
-                            melhor_inst = inst
-                return melhor_inst
-        except Exception:
-            pass
+        from semiomorfologia.similaridade.semantica import MotorSemantico
 
-        # Fallback: instância mais frequente
-        from collections import Counter
+        motor = MotorSemantico()
+        embeddings = [motor.vetorizar(inst) for inst in instancias]
+        validos = [
+            (inst, emb)
+            for inst, emb in zip(instancias, embeddings)
+            if emb is not None
+        ]
+
+        if len(validos) >= 2:
+            mats = [np.array(emb) for _, emb in validos]
+            centroide = np.mean(mats, axis=0)
+            melhor_similaridade = -1
+            melhor_instancia = validos[0][0]
+            for instancia, matriz in validos:
+                norma = np.linalg.norm(matriz)
+                norma_centroide = np.linalg.norm(centroide)
+                if norma > 0 and norma_centroide > 0:
+                    similaridade = np.dot(matriz, centroide) / (norma * norma_centroide)
+                    if similaridade > melhor_similaridade:
+                        melhor_similaridade = similaridade
+                        melhor_instancia = instancia
+            return melhor_instancia
+
         return Counter(instancias).most_common(1)[0][0]
 
-    def mapreduce(self, g: str, pares: List[Tuple[str, str]],
-                  n_workers: Optional[int] = None) -> Dict[str, Any]:
-        """
-        Pipeline MapReduce completa: EXPAND -> CONTRACT
+    def mapreduce(
+        self,
+        g: str,
+        pares: List[Tuple[str, str]],
+        n_workers: Optional[int] = None,
+    ) -> Dict[str, Any]:
+        """Executa EXPAND seguido de CONTRACT para uma coleção não vazia."""
+        if not pares:
+            raise ValueError("MapReduce requer ao menos um par para reduzir")
 
-        Equivalente ao hylomorfismo, mas com paralelização explícita.
-        """
         expandido = self.map_expand(g, pares, n_workers)
         resultado = self.reduce_contract(expandido)
-        resultado['G_original'] = g
-        resultado['invariante'] = (resultado['G'] == g)
+        resultado["G_original"] = g
+        resultado["invariante"] = resultado["G"] == g
         return resultado
