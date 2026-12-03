@@ -97,6 +97,16 @@ def fingerprint_artefato_local(diretorio: Path) -> str:
     return f"sha256:{digest.hexdigest()}"
 
 
+def _validar_dimensao_positiva(dim: Any) -> int:
+    if isinstance(dim, bool):
+        raise ValueError("dim deve ser um inteiro positivo")
+    if not isinstance(dim, int):
+        raise ValueError("dim deve ser um inteiro positivo")
+    if dim <= 0:
+        raise ValueError("dim deve ser um inteiro positivo")
+    return dim
+
+
 @dataclass(frozen=True)
 class EspacoVetorial:
     """Identidade material e de representação de vetores comparáveis."""
@@ -114,8 +124,7 @@ class EspacoVetorial:
     parametros: Any = field(default_factory=tuple)
 
     def __post_init__(self) -> None:
-        if isinstance(self.dim, bool) or not isinstance(self.dim, int) or self.dim <= 0:
-            raise ValueError("dim deve ser um inteiro positivo")
+        object.__setattr__(self, "dim", _validar_dimensao_positiva(self.dim))
         object.__setattr__(self, "parametros", _congelar(self.parametros))
 
 
@@ -289,9 +298,10 @@ class MotorSemantico:
             dimensao = modelo.get_sentence_embedding_dimension()
         except Exception as erro:
             raise BackendIndisponivel("falha_carregamento") from erro
-        if isinstance(dimensao, bool) or not isinstance(dimensao, int) or dimensao <= 0:
-            raise BackendIndisponivel("falha_carregamento")
-        return dimensao
+        try:
+            return _validar_dimensao_positiva(dimensao)
+        except ValueError as erro:
+            raise BackendIndisponivel("falha_carregamento") from erro
 
     @staticmethod
     def _verificar_fingerprint_estavel(inicial: str, final: str) -> str:
