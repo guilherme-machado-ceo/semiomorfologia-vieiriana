@@ -64,6 +64,17 @@ class Morfema:
         return self.id == other.id
 
 
+def _validar_contagem(valor: object, mensagem: str) -> int:
+    """Valida uma contagem inteira não negativa sem coerção implícita."""
+    if isinstance(valor, bool):
+        raise ValueError(mensagem)
+    if not isinstance(valor, int):
+        raise ValueError(mensagem)
+    if valor < 0:
+        raise ValueError(mensagem)
+    return valor
+
+
 @dataclass(frozen=True)
 class CoberturaEvidencia:
     """Cobertura de descritores conhecidos usada como evidência de uma analogia.
@@ -77,23 +88,26 @@ class CoberturaEvidencia:
     n_correspondencias: Optional[int] = None
 
     def __post_init__(self) -> None:
-        for nome, val in (
-            ("n_comparaveis", self.n_comparaveis),
-            ("n_universo", self.n_universo),
-        ):
-            if isinstance(val, bool) or not isinstance(val, int) or val < 0:
-                raise ValueError(f"{nome} deve ser inteiro >= 0")
-
-        if self.n_comparaveis > self.n_universo:
+        n_comparaveis = _validar_contagem(
+            self.n_comparaveis,
+            "n_comparaveis deve ser inteiro >= 0",
+        )
+        n_universo = _validar_contagem(
+            self.n_universo,
+            "n_universo deve ser inteiro >= 0",
+        )
+        if n_comparaveis > n_universo:
             raise ValueError("n_comparaveis não pode exceder n_universo")
 
-        if self.n_correspondencias is not None:
-            if (
-                isinstance(self.n_correspondencias, bool)
-                or not isinstance(self.n_correspondencias, int)
-                or not 0 <= self.n_correspondencias <= self.n_comparaveis
-            ):
-                raise ValueError("n_correspondencias deve estar entre 0 e n_comparaveis")
+        if self.n_correspondencias is None:
+            return
+
+        n_correspondencias = _validar_contagem(
+            self.n_correspondencias,
+            "n_correspondencias deve estar entre 0 e n_comparaveis",
+        )
+        if n_correspondencias > n_comparaveis:
+            raise ValueError("n_correspondencias deve estar entre 0 e n_comparaveis")
 
     @property
     def cobertura(self) -> Optional[float]:
