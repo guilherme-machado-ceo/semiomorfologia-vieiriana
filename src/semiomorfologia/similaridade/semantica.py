@@ -538,23 +538,36 @@ class MotorSemantico:
             raise ValueError("vetores externos exigem VetorIdentificado")
         return self._comparar_identificados(esquerdo, direito)
 
+    @staticmethod
+    def _texto_vazio(texto: str) -> bool:
+        return not texto or not texto.strip()
+
+    @staticmethod
+    def _resultado_texto_vazio() -> ResultadoSimilaridade:
+        return ResultadoSimilaridade(None, "not_applicable", "texto vazio", None, None)
+
+    def _vetorizar_textos(self, esquerdo: str, direito: str) -> Tuple[Optional[VetorIdentificado], Optional[VetorIdentificado]]:
+        return self.vetorizar_identificado(esquerdo), self.vetorizar_identificado(direito)
+
+    def _resultado_vetores_textuais(
+        self, esquerdo: Optional[VetorIdentificado], direito: Optional[VetorIdentificado]
+    ) -> ResultadoSimilaridade:
+        if esquerdo is None or direito is None:
+            return ResultadoSimilaridade(None, "not_applicable", MENSAGEM_SEM_TOKENS, self._espaco, self._espaco)
+        return self._resultado_vetorial_detalhado(esquerdo, direito)
+
     def _resultado_textual_detalhado(
         self, esquerdo: str, direito: str
     ) -> ResultadoSimilaridade:
-        if not esquerdo or not direito or not esquerdo.strip() or not direito.strip():
-            return ResultadoSimilaridade(None, "not_applicable", "texto vazio", None, None)
+        if self._texto_vazio(esquerdo) or self._texto_vazio(direito):
+            return self._resultado_texto_vazio()
         try:
-            vetor_esquerdo = self.vetorizar_identificado(esquerdo)
-            vetor_direito = self.vetorizar_identificado(direito)
+            vetores = self._vetorizar_textos(esquerdo, direito)
         except _VetorZero as erro:
             return ResultadoSimilaridade(None, "not_applicable", str(erro), self._espaco, self._espaco)
         except Exception as erro:
             return ResultadoSimilaridade(None, "failed", str(erro), self._espaco, self._espaco)
-        if vetor_esquerdo is None or vetor_direito is None:
-            return ResultadoSimilaridade(
-                None, "not_applicable", MENSAGEM_SEM_TOKENS, self._espaco, self._espaco
-            )
-        return self._resultado_vetorial_detalhado(vetor_esquerdo, vetor_direito)
+        return self._resultado_vetores_textuais(*vetores)
 
     @staticmethod
     def _resultado_erro_vetorial(
