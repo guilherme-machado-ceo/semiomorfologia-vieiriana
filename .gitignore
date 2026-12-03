@@ -59,3 +59,8 @@ htmlcov/
 !corpus/juridico/anotacoes/historico/*.json
 !corpus/juridico/curadoria/*.json
 !src/semiomorfologia/web/dados/*.json
+
+# Especificações Kiro versionadas
+!.kiro/
+!.kiro/specs/
+!.kiro/specs/**/*.md
