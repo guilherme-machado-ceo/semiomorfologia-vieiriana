@@ -106,7 +106,7 @@ th{color:var(--suave);font-weight:600}
 <section class="painel ativo" id="humanidades" role="tabpanel" aria-labelledby="aba-humanidades">
   <div class="prosa">
     <h2>Concordanciador da pluralidade de forma unitária</h2>
-    <p>Propostas de ocorrência, em três sermões de Vieira, de séries paralelas que compartilham um núcleo predicativo invariante (<b>G</b>), cada ramo com um diferenciador (<b>S</b>) e um locus (<b>C</b>). As propostas foram feitas por dois modelos de linguagem e ainda não passaram por revisão humana. A leitura parte da análise de Jamil Almansur Haddad sobre a série paralela da Sexagésima (<i>Vieira e o Barroco Brasileiro</i>, 1957, p. 14-15); a formalização em G, S e C é deste projeto. <span class="selo" id="selo">não validado por humanos</span></p>
+    <p>Propostas de ocorrência, em três sermões de Vieira, de séries paralelas que compartilham um núcleo predicativo invariante (<b>G</b>), cada ramo com um diferenciador (<b>S</b>) e um locus (<b>C</b>). As propostas vêm de dois modelos de linguagem de famílias diferentes, que anotam às cegas; cada trecho é conferido literalmente contra o texto, e o laudo de concordância entre os dois fica exposto na aba Governança. A leitura parte da análise de Jamil Almansur Haddad sobre a série paralela da Sexagésima (<i>Vieira e o Barroco Brasileiro</i>, 1957, p. 14-15); a formalização em G, S e C é deste projeto. <span class="selo" id="selo">anotação dupla às cegas</span></p>
   </div>
   <div class="cards" id="cards"></div>
   <div class="filtros">
@@ -134,8 +134,8 @@ th{color:var(--suave);font-weight:600}
 <section class="painel" id="juridico" role="tabpanel" aria-labelledby="aba-juridico">
   <div class="prosa">
     <h2>Mapa de obrigações: LGPD, arts. 37 a 51</h2>
-    <p>O mesmo método aplicado a leis. Cada obrigação é lida com a mesma tupla: o dever (<b>G</b>, por exemplo "deverá comunicar"), quem o cumpre (<b>S</b>) e em que condição ou prazo (<b>C</b>). As propostas foram feitas por um modelo de linguagem a partir do texto compilado da Lei 13.709/2018 no Planalto; todo trecho citado é conferido automaticamente contra o dispositivo indicado, e os que não existem lá como palavra inteira são descartados. A conferência prova que o trecho existe, não que a leitura está certa. <span class="selo" id="selo-jur">não validado por humanos</span></p>
-    <p><b>Ferramenta de apoio à leitura; não constitui aconselhamento jurídico.</b> A tabela não afirma que alguém cumpre ou descumpre a lei: ela só aponta onde o texto expressa um dever. Na dúvida, prevalece o texto oficial.</p>
+    <p>O mesmo método aplicado a leis. Cada obrigação é lida com a mesma tupla: o dever (<b>G</b>, por exemplo "deverá comunicar"), quem o cumpre (<b>S</b>) e em que condição ou prazo (<b>C</b>). As propostas vêm de dois modelos de linguagem de famílias diferentes, que anotam às cegas o texto compilado da Lei 13.709/2018 coletado do Planalto. Todo trecho citado é conferido automaticamente contra o dispositivo indicado, e os que não existem lá como palavra inteira são descartados. As classificações em que os modelos divergem são decididas pela curadoria do projeto, com fundamento registrado na trilha. <span class="selo" id="selo-jur">dois modelos · prova literal · curadoria</span></p>
+    <p><b>Ferramenta de apoio à leitura; não constitui aconselhamento jurídico.</b> A tabela não afirma que alguém cumpre ou descumpre a lei: ela só aponta onde o texto expressa um dever. Na dúvida, prevalece o texto oficial. A plataforma pode ser complementada, sob contratação, por consultoria jurídica especializada, como camada adicional à análise feita por inteligência artificial.</p>
   </div>
   <div class="filtros">
     <select id="f-disp" aria-label="Dispositivo"><option value="">Todos os dispositivos</option></select>
@@ -161,7 +161,7 @@ th{color:var(--suave);font-weight:600}
   <p><b>4. Prova literal e posição.</b> Todo trecho afirmado deve existir no texto como palavra inteira, e cada ramo é localizado por posição. A verificação é automática. Ela prova que o trecho existe, não que a análise está certa.</p>
   <p><b>5. Concordância entre anotadores.</b> Casamento ótimo das estruturas, com pelo menos dois ramos correspondentes; estruturas não casadas cujos trechos se sobrepõem no parágrafo ficam num estado próprio, "passagem sobreposta". Esse estado registra proximidade de extensão no texto, não identidade entre as propostas: os dois modelos podem ter visto estruturas diferentes no mesmo trecho.</p>
   <h3>Planejado</h3>
-  <p><b>6. Decisão humana.</b> Um revisor decidirá as divergências e uma amostra aleatória das concordantes, com justificativa registrada. As decisões formarão a amostra de referência.</p>
+  <p><b>6. Curadoria.</b> As divergências entre anotadores são decididas pela curadoria do projeto, com fundamento registrado e pareceres de modelos de famílias diferentes. Já aplicada na vertical Jurídica; nos sermões, as decisões formarão a amostra de referência.</p>
   <p><b>7. Medição contra a referência.</b> Acerto de cada anotador, calibração da confiança declarada e evolução do manual, com um conjunto de desenvolvimento separado do conjunto de medição.</p>
   <p>Código e dados: <a href="https://github.com/guilherme-machado-ceo/semiomorfologia-vieiriana">github.com/guilherme-machado-ceo/semiomorfologia-vieiriana</a>.</p>
   <h3>Contato</h3>
@@ -252,7 +252,7 @@ function cards(){
   const max=Math.max(...D.sermoes.map(s=>(porS[s.titulo]?.t||0)/s.n_paragrafos));
   $("#cards").innerHTML=D.sermoes.map(s=>{const v=porS[s.titulo]||{t:0,c:0,p:0},d=v.t/s.n_paragrafos,mil=v.t/s.palavras*1000;
     return `<div class="card"><b>${v.t} propostas</b><span>${esc(s.titulo)}</span><br><span>${v.c} dos dois modelos · ${v.p} com passagem sobreposta · ${v.t-v.c-v.p} de um só modelo · ${d.toFixed(2)} por parágrafo · ${mil.toFixed(1)} por mil palavras · em ${s.paragrafos_com_ocorrencia} de ${s.n_paragrafos} parágrafos</span><div class="barra"><i style="width:${(d/max*100).toFixed(0)}%"></i></div></div>`}).join("");
-  $("#selo").textContent=`não validado por humanos (${D.governanca.validadas_por_humano||0}/${D.ocorrencias.length})`;
+  $("#selo").textContent=`anotação dupla às cegas · ${D.ocorrencias.length} propostas`;
 }
 
 function governanca(){
@@ -266,7 +266,6 @@ function governanca(){
     [g.f1.toFixed(2),"F1 de concordância estrita"],
     [g.f1_por_passagem.toFixed(2),"F1 por sobreposição de trecho (complementar; não é concordância estrutural)"],
     [`${g.mesma_categoria}/${g.concordantes}`,"mesma categoria quando concordam"],
-    [`${g.validadas_por_humano||0}/${D.ocorrencias.length}`,"propostas validadas por humanos"],
   ].map(([v,t])=>`<div class="card"><b>${esc(v)}</b><span>${esc(t)}</span></div>`).join("");
   const linhaAud=x=>esc(`${x.estruturas_brutas} brutas · descartadas: ${x.rejeitadas_pelo_anotador} rejeitadas pelo próprio anotador (confiança zero), ${x.nao_literais_descartadas} com trecho não literal, ${x.menos_de_dois_ramos} com menos de dois ramos · alertas nas retidas: ${x.elipse_inconsistente} elipse inconsistente, ${x.sem_G_explicito} sem G explícito em nenhum ramo, ${x.G_difere_do_texto} G diferente do texto, ${x.trechos_sobrepostos} trechos sobrepostos, ${x.posicao_fora_de_ordem} fora de ordem, ${x.ramo_disperso} ramo disperso · ${x.blocos_sem_resposta} blocos sem resposta`);
   $("#gov-texto").innerHTML=`
@@ -331,7 +330,7 @@ function obrigacoes(){
 }
 function trilhaJuridico(){
   const a=J.auditoria,f=J.fonte,m=Object.entries(a.descartadas_por_motivo).filter(([,n])=>n).map(([k,n])=>`${n} ${k.replace(/_/g," ")}`).join(", ")||"nenhuma";
-  $("#selo-jur").textContent=`não validado por humanos (${a.validadas_por_humano||0}/${a.aceitas})`;
+  $("#selo-jur").textContent=`dois modelos · prova literal · curadoria · ${a.aceitas} propostas`;
   $("#jur-trilha").innerHTML=`<h3>Trilha</h3><div class="rolagem"><table><tr><th>Item</th><th>Registro</th></tr>
   <tr><td>Fonte</td><td>${esc(f.norma)}, ${esc(f.recorte)} · <a href="${esc(f.url)}" rel="noopener">${esc(f.url)}</a> · coletado em ${esc(f.coletado_em)} · SHA-256 ${esc(f.sha256)}${f.sha256_confere?"":" (não confere com fonte.json)"}</td></tr>
   <tr><td>Conferência</td><td>${esc(a.brutas)} propostas · ${esc(a.aceitas)} aceitas · ${esc(a.descartadas)} descartadas (${esc(m)}) · critério: ${esc(a.criterio)}</td></tr>
@@ -341,7 +340,7 @@ function curadoriaJuridica(){
   const c=J.curadoria;if(!c)return "";
   const cls=Object.entries(c.classes||{}).map(([k,v])=>`<tr><td>${esc(k)}</td><td>${esc(v)}</td></tr>`).join("");
   const dec=(c.decisoes||[]).map(d=>`<tr><td>${esc(d.questao)}</td><td><b>${esc(d.decisao)}</b><br>${esc(d.fundamento)} (${esc(d.convergencia)})</td></tr>`).join("");
-  return `<h3>Decisões de curadoria (${esc(c.versao)}, ${esc(c.data)})</h3><p>${esc(c.natureza)} Decidido por: ${esc(c.decidido_por)}. Pareceres consultados: ${esc((c.pareceres_consultados||[]).join("; "))}.</p>
+  return `<h3>Decisões de curadoria (${esc(c.versao)}, ${esc(c.data)})</h3><p>${esc(c.natureza)} Decidido por: ${esc(c.decidido_por)}. Pareceres consultados: ${esc((c.pareceres_consultados||[]).join("; "))}.${c.camada_opcional?" Camada opcional: "+esc(c.camada_opcional):""}</p>
   <div class="rolagem"><table><tr><th>Classe</th><th>Definição</th></tr>${cls}</table></div>
   <div class="rolagem"><table><tr><th>Questão</th><th>Decisão</th></tr>${dec}</table></div>`;
 }
