@@ -6,6 +6,7 @@ from collections.abc import Mapping
 from dataclasses import dataclass, field
 from functools import singledispatch
 import hashlib
+import json
 import inspect
 import math
 from numbers import Real
@@ -34,43 +35,74 @@ class _ComparacaoNaoAplicavel(ValueError):
     """A identidade ou a norma impede uma comparação matemática válida."""
 
 
+class _VetorZero(ValueError):
+    """Vetor matematicamente não aplicável por não possuir norma."""
+
+
 class _ValoresInvalidos(ValueError):
     """Valores não finitos ou resultados fora da faixa esperada."""
 
 
+def _congelar_escalar(tipo: str, valor: Any) -> Tuple[str, Any]:
+    return tipo, valor
+
+
 @singledispatch
 def _congelar(valor: Any) -> Any:
-    if isinstance(valor, (str, int, float, bool, type(None))):
-        return valor
     raise TypeError(f"Parâmetro de espaço não é canônico: {type(valor).__name__}")
 
 
 @_congelar.register
-def _congelar_mapeamento(valor: Mapping) -> Tuple[Tuple[str, Any], ...]:
-    return tuple((str(chave), _congelar(item)) for chave, item in sorted(valor.items()))
+def _congelar_string(valor: str) -> Tuple[str, str]:
+    return _congelar_escalar("str", valor)
 
 
 @_congelar.register
-def _congelar_lista(valor: list) -> Tuple[Any, ...]:
-    return tuple(_congelar(item) for item in valor)
+def _congelar_inteiro(valor: int) -> Tuple[str, int]:
+    return _congelar_escalar("int", valor)
 
 
 @_congelar.register
-def _congelar_tupla(valor: tuple) -> Tuple[Any, ...]:
-    return tuple(_congelar(item) for item in valor)
+def _congelar_booleano(valor: bool) -> Tuple[str, bool]:
+    return _congelar_escalar("bool", valor)
 
 
 @_congelar.register
-def _congelar_conjunto(valor: set) -> Tuple[Any, ...]:
-    return tuple(sorted((_congelar(item) for item in valor), key=repr))
+def _congelar_float(valor: float) -> Tuple[str, float]:
+    if not math.isfinite(valor):
+        raise ValueError("parâmetro float deve ser finito")
+    return _congelar_escalar("float", valor)
+
+
+@_congelar.register
+def _congelar_nulo(valor: type(None)) -> Tuple[str, None]:
+    return _congelar_escalar("none", valor)
+
+
+@_congelar.register
+def _congelar_mapeamento(valor: Mapping) -> Tuple[str, Tuple[Tuple[str, Any], ...]]:
+    if not all(isinstance(chave, str) for chave in valor):
+        raise TypeError("chaves de parâmetros devem ser strings")
+    return "dict", tuple((chave, _congelar(valor[chave])) for chave in sorted(valor))
+
+
+@_congelar.register
+def _congelar_lista(valor: list) -> Tuple[str, Tuple[Any, ...]]:
+    return "list", tuple(_congelar(item) for item in valor)
+
+
+@_congelar.register
+def _congelar_tupla(valor: tuple) -> Tuple[str, Tuple[Any, ...]]:
+    return "tuple", tuple(_congelar(item) for item in valor)
 
 
 def _descongelar(valor: Any) -> Any:
-    if isinstance(valor, tuple):
-        if all(isinstance(item, tuple) and len(item) == 2 for item in valor):
-            return {chave: _descongelar(item) for chave, item in valor}
-        return [_descongelar(item) for item in valor]
-    return valor
+    tipo, conteudo = valor
+    if tipo == "dict":
+        return {chave: _descongelar(item) for chave, item in conteudo}
+    if tipo in {"list", "tuple"}:
+        return [_descongelar(item) for item in conteudo]
+    return conteudo
 
 
 def _sha256_arquivo(caminho: Path) -> str:
@@ -178,7 +210,7 @@ def _componente_real(valor: Any) -> float:
 def _escalonar_valores(valores: Tuple[float, ...]) -> Tuple[float, ...]:
     escala = max((abs(valor) for valor in valores), default=0.0)
     if escala == 0.0:
-        raise ValueError("vetor de norma zero")
+        raise _VetorZero("vetor de norma zero")
     return tuple(valor / escala for valor in valores)
 
 
@@ -192,7 +224,7 @@ def _norma_l2(valores: Tuple[float, ...]) -> float:
 def _normalizar_escalados(valores: Tuple[float, ...]) -> Tuple[float, ...]:
     norma = _norma_l2(valores)
     if norma == 0.0:
-        raise ValueError("vetor de norma zero")
+        raise _VetorZero("vetor de norma zero")
     return tuple(valor / norma for valor in valores)
 
 
@@ -217,6 +249,25 @@ def _validar_backend(backend: str) -> str:
     return backend
 
 
+def _metadados_referenciam_rede(valor: Any) -> bool:
+    if isinstance(valor, str):
+        return "://" in valor
+    if isinstance(valor, Mapping):
+        return any(_metadados_referenciam_rede(item) for item in valor.values())
+    if isinstance(valor, list):
+        return any(_metadados_referenciam_rede(item) for item in valor)
+    return False
+
+
+def _validar_metadados_locais(caminho: Path) -> None:
+    try:
+        metadados = json.loads(caminho.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError) as erro:
+        raise BackendIndisponivel("modelo_local_ausente") from erro
+    if _metadados_referenciam_rede(metadados):
+        raise BackendIndisponivel("contrato_offline_nao_demonstrado")
+
+
 class MotorSemantico:
     """Motor semântico com backend imutável durante sua vida útil.
 
@@ -236,9 +287,9 @@ class MotorSemantico:
         cache_limit = _validar_cache_limit(cache_limit)
         backend = _validar_backend(backend)
 
-        self.backend = backend
-        self.modelo_nome = modelo
-        self.modelo = None
+        self._backend = backend
+        self._modelo_nome = modelo
+        self._modelo = None
         self._nivel = 0
         self._cache_limit = cache_limit
         self._vetores_cache: OrderedDict[Tuple[EspacoVetorial, str], Tuple[float, ...]] = (
@@ -270,8 +321,12 @@ class MotorSemantico:
             raise BackendIndisponivel("modelo_local_ausente")
         diretorio = Path(modelo)
         componentes = (diretorio / "modules.json", diretorio / "config.json")
-        if not diretorio.is_dir() or not all(componente.is_file() for componente in componentes):
+        if diretorio.is_symlink() or not diretorio.is_dir():
             raise BackendIndisponivel("modelo_local_ausente")
+        if not all(componente.is_file() and not componente.is_symlink() for componente in componentes):
+            raise BackendIndisponivel("modelo_local_ausente")
+        for componente in componentes:
+            _validar_metadados_locais(componente)
         return diretorio
 
     @staticmethod
@@ -356,9 +411,24 @@ class MotorSemantico:
         diretorio = self._validar_diretorio_modelo(modelo)
         carregador = self._obter_carregador_denso()
         modelo_carregado, dimensao, fingerprint = self._carregar_modelo_local(carregador, diretorio)
-        self.modelo = modelo_carregado
+        self._modelo = modelo_carregado
         self._nivel = 3
         return self._criar_espaco_denso(dimensao, revision, fingerprint)
+
+    @property
+    def backend(self) -> str:
+        """Backend operacional, exposto somente para leitura."""
+        return self._backend
+
+    @property
+    def modelo_nome(self) -> Optional[str]:
+        """Referência declarada do artefato local, exposta somente para leitura."""
+        return self._modelo_nome
+
+    @property
+    def modelo(self) -> Any:
+        """Modelo legado de leitura; não protege mutações internas do objeto retornado."""
+        return self._modelo
 
     @property
     def nivel(self) -> int:
@@ -384,11 +454,11 @@ class MotorSemantico:
             self._vetores_cache.popitem(last=False)
 
     def _vetorizar_sem_cache(self, texto: str) -> Optional[Tuple[float, ...]]:
-        if self.backend == "hash_bow":
+        if self._backend == "hash_bow":
             vetor = _saco_de_palavras(texto, self._espaco.dim)
             return tuple(vetor) if vetor is not None else None
 
-        codificado = self.modelo.encode([texto], normalize_embeddings=True)[0]
+        codificado = self._modelo.encode([texto], normalize_embeddings=True)[0]
         valores = _normalizar_l2(np.asarray(codificado).tolist())
         if len(valores) != self._espaco.dim:
             raise ValueError("dimensão do embedding não corresponde ao espaço declarado")
@@ -397,7 +467,7 @@ class MotorSemantico:
     def vetorizar_identificado(self, texto: str) -> Optional[VetorIdentificado]:
         if not isinstance(texto, str):
             raise TypeError("texto deve ser uma string")
-        if not texto:
+        if not texto or texto.strip() == "":
             return None
 
         valores = self._cache_obter(texto)
@@ -462,11 +532,13 @@ class MotorSemantico:
     def _resultado_textual_detalhado(
         self, esquerdo: str, direito: str
     ) -> ResultadoSimilaridade:
-        if not esquerdo or not direito:
+        if not esquerdo or not direito or not esquerdo.strip() or not direito.strip():
             return ResultadoSimilaridade(None, "not_applicable", "texto vazio", None, None)
         try:
             vetor_esquerdo = self.vetorizar_identificado(esquerdo)
             vetor_direito = self.vetorizar_identificado(direito)
+        except _VetorZero as erro:
+            return ResultadoSimilaridade(None, "not_applicable", str(erro), self._espaco, self._espaco)
         except Exception as erro:
             return ResultadoSimilaridade(None, "failed", str(erro), self._espaco, self._espaco)
         if vetor_esquerdo is None or vetor_direito is None:

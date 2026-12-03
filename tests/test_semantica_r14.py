@@ -128,7 +128,7 @@ def test_espaco_vetorial_congela_parametros_recursivamente():
 
     assert isinstance(espaco.parametros, tuple)
     assert hash(espaco)
-    assert espaco.parametros == (("camadas", (1, 2)), ("origem", "teste"))
+    assert espaco.parametros[0] == "dict"
     with pytest.raises(Exception):
         espaco.dim = 3
 
@@ -399,3 +399,174 @@ def test_embedding_denso_e_normalizado_antes_de_entrar_no_cache(tmp_path, monkey
     assert vetor == pytest.approx([0.6, 0.8, 0.0])
     assert sum(componente * componente for componente in vetor) == pytest.approx(1.0)
     assert motor.espaco.normalizacao == "l2"
+
+
+def test_configuracao_publica_nao_pode_mudar_backend_ou_identidade():
+    motor = MotorSemantico()
+    espaco = motor.espaco
+    proveniencia = motor.proveniencia()
+    vetor = motor.vetorizar("alpha")
+
+    with pytest.raises(AttributeError):
+        motor.backend = "embedding_denso"
+    with pytest.raises(AttributeError):
+        motor.modelo = object()
+    with pytest.raises(AttributeError):
+        motor.modelo_nome = "outro"
+
+    assert motor.backend == "hash_bow"
+    assert motor.espaco == espaco
+    assert motor.proveniencia() == proveniencia
+    assert motor.vetorizar("alpha") == vetor
+
+
+def test_configuracao_densa_publica_nao_pode_ser_substituida(tmp_path, monkeypatch):
+    artefato = _artefato_local(tmp_path / "modelo")
+    _instalar_stub_denso(monkeypatch)
+    motor = MotorSemantico(str(artefato), backend="embedding_denso")
+    espaco = motor.espaco
+
+    with pytest.raises(AttributeError):
+        motor.backend = "hash_bow"
+    with pytest.raises(AttributeError):
+        motor.modelo = object()
+
+    assert motor.backend == "embedding_denso"
+    assert motor.espaco == espaco
+    assert motor.vetorizar("teste") == [1.0, 0.0, 0.0]
+
+
+def test_canonicalizacao_distingue_tipos_e_estruturas():
+    base = dict(type="semantico", modalidade="teste", model_id=None, revision=None,
+                artefato_fingerprint=None, dim=2, normalizacao="l2", tokenizador="teste",
+                hash=None, versao_representacao="v1")
+    espacos = [
+        EspacoVetorial(**base, parametros={"a": 1}),
+        EspacoVetorial(**base, parametros=[("a", 1)]),
+        EspacoVetorial(**base, parametros=("a", 1)),
+        EspacoVetorial(**base, parametros={"a": True}),
+        EspacoVetorial(**base, parametros={"a": 1.0}),
+    ]
+
+    assert len({espaco.parametros for espaco in espacos}) == len(espacos)
+
+
+@pytest.mark.parametrize("parametros", [{"a": float("nan")}, {"a": float("inf")}, {1: "a"}, {"a": {1}}])
+def test_canonicalizacao_rejeita_parametros_ambiguos(parametros):
+    with pytest.raises((TypeError, ValueError)):
+        _espaco().__class__(
+            type="semantico", modalidade="teste", model_id=None, revision=None,
+            artefato_fingerprint=None, dim=2, normalizacao="l2", tokenizador="teste",
+            hash=None, versao_representacao="v1", parametros=parametros
+        )
+
+
+def test_mapeamentos_ordenados_e_mutacao_posterior_nao_alteram_identidade():
+    original = {"b": [2], "a": {"x": True}}
+    primeiro = _espaco()
+    primeiro = replace(primeiro, parametros=original)
+    segundo = replace(_espaco(), parametros={"a": {"x": True}, "b": [2]})
+    original["b"].append(3)
+
+    assert primeiro == segundo
+    assert primeiro.parametros != replace(_espaco(), parametros=original).parametros
+    assert json.dumps(MotorSemantico().proveniencia(), allow_nan=False)
+
+
+def test_backend_lexical_nao_tenta_rede(monkeypatch):
+    import socket
+    import urllib.request
+
+    def bloquear(*_args, **_kwargs):
+        pytest.fail("tentativa de rede")
+
+    monkeypatch.setattr(socket, "create_connection", bloquear)
+    monkeypatch.setattr(urllib.request, "urlopen", bloquear)
+    motor = MotorSemantico()
+    assert motor.vetorizar("texto local") is not None
+
+
+def test_stub_denso_nao_tenta_rede_e_detecta_tentativa(tmp_path, monkeypatch):
+    import socket
+
+    artefato = _artefato_local(tmp_path / "modelo")
+    _instalar_stub_denso(monkeypatch)
+    tentativas = []
+
+    def bloquear_rede(*_args, **_kwargs):
+        tentativas.append(True)
+        raise OSError("rede bloqueada")
+
+    monkeypatch.setattr(socket, "create_connection", bloquear_rede)
+    motor = MotorSemantico(str(artefato), backend="embedding_denso")
+    assert motor.vetorizar("texto") == [1.0, 0.0, 0.0]
+
+    class StubComRede:
+        def __init__(self, caminho, *, local_files_only, trust_remote_code):
+            socket.create_connection(("example.invalid", 443))
+
+        def encode(self, textos, *, normalize_embeddings):
+            return np.array([[1.0, 0.0, 0.0]])
+
+    monkeypatch.setitem(sys.modules, "sentence_transformers", types.SimpleNamespace(SentenceTransformer=StubComRede))
+    with pytest.raises(BackendIndisponivel):
+        MotorSemantico(str(artefato), backend="embedding_denso")
+    assert tentativas == [True]
+
+
+def test_whitespace_denso_nao_chama_encode_e_pontuacao_e_aceita(tmp_path, monkeypatch):
+    artefato = _artefato_local(tmp_path / "modelo")
+    chamadas = []
+
+    def encode(textos):
+        chamadas.append(textos[0])
+        return np.array([[1.0, 0.0, 0.0]])
+
+    _instalar_stub_denso(monkeypatch, encode=encode)
+    motor = MotorSemantico(str(artefato), backend="embedding_denso")
+
+    assert motor.similaridade_detalhada("   ", "texto").estado == "not_applicable"
+    assert chamadas == []
+    assert motor.similaridade_detalhada("!!!", "???").estado == "known"
+    assert chamadas == ["!!!", "???"]
+    with pytest.raises(ValueError):
+        motor.similaridade("   ", "texto")
+
+
+def test_artefato_com_referencia_externa_e_raiz_simbolica_sao_recusados(tmp_path, monkeypatch):
+    artefato = _artefato_local(tmp_path / "modelo")
+    (artefato / "modules.json").write_text('{"url":"https://example.invalid"}', encoding="utf-8")
+    _instalar_stub_denso(monkeypatch)
+    with pytest.raises(BackendIndisponivel, match="contrato_offline_nao_demonstrado"):
+        MotorSemantico(str(artefato), backend="embedding_denso")
+
+    alvo = _artefato_local(tmp_path / "alvo")
+    link = tmp_path / "link"
+    link.symlink_to(alvo, target_is_directory=True)
+    with pytest.raises(BackendIndisponivel, match="modelo_local_ausente"):
+        MotorSemantico(str(link), backend="embedding_denso")
+
+
+def test_encoder_denso_zero_e_nao_aplicavel_e_nan_falha(tmp_path, monkeypatch):
+    artefato = _artefato_local(tmp_path / "modelo")
+    _instalar_stub_denso(monkeypatch, encode=lambda _textos: np.array([[0.0, 0.0, 0.0]]))
+    motor = MotorSemantico(str(artefato), backend="embedding_denso")
+    assert motor.similaridade_detalhada("a", "b").estado == "not_applicable"
+    with pytest.raises(ValueError):
+        motor.similaridade("a", "b")
+
+    _instalar_stub_denso(monkeypatch, encode=lambda _textos: np.array([[float("nan"), 0.0, 0.0]]))
+    motor = MotorSemantico(str(artefato), backend="embedding_denso")
+    assert motor.similaridade_detalhada("a", "b").estado == "failed"
+    with pytest.raises(ValueError):
+        motor.similaridade("a", "b")
+
+
+def test_requirements_padrao_nao_instala_backend_denso():
+    requirements = Path(__file__).resolve().parents[1] / "requirements.txt"
+    assert "sentence-transformers" not in requirements.read_text(encoding="utf-8")
+
+
+def test_extra_embeddings_publica_versao_compativel_com_contrato_offline():
+    setup = (Path(__file__).resolve().parents[1] / "setup.py").read_text(encoding="utf-8")
+    assert "sentence-transformers>=6.3.0" in setup

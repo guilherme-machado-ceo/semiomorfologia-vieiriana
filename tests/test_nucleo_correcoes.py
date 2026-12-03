@@ -92,7 +92,7 @@ def test_etapa4_favorece_PANVIEIRA_com_estrutura():
 def test_fallback_distingue_textos_de_mesmo_tamanho():
     from semiomorfologia.similaridade.semantica import MotorSemantico
     m = MotorSemantico()
-    m.modelo, m._nivel = None, 0  # força o fallback, mesmo com sentence-transformers instalado
+    assert m.backend == "hash_bow"
     assert m.similaridade("o mar azul", "a terra seca") < 0.5
     assert m.similaridade("o mar azul", "o mar azul") == pytest.approx(1.0)
 

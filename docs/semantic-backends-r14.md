@@ -29,3 +29,13 @@ O cache é local ao motor, limitado a 256 entradas por padrão e indexado por `(
 ## Limitações e backlog preservado
 
 Testes de backend denso usam stubs e artefatos sintéticos locais. Eles verificam contrato offline e não demonstram inferência densa real. R-11, R-24 e R-25 continuam fora do escopo. TAP-PAN e os demais vetorizadores do projeto não foram alterados nem são declarados corrigidos por esta sprint.
+
+## Complemento definitivo R-14
+
+A configuração operacional do motor é privada e imutável pela API pública: `backend`, `modelo_nome` e `modelo` são propriedades somente leitura. Isso impede substituição acidental pela interface pública e mantém backend, modelo, espaço e cache coerentes durante a vida do motor. Python não impede manipulação deliberada de atributos privados nem mutação interna de um objeto de modelo já obtido por leitura legada; esses limites não são tratados como garantia de segurança.
+
+Os parâmetros de `EspacoVetorial` usam uma árvore canônica marcada por tipo. O domínio aceito é `None`, `bool`, `int`, `float` finito, `str`, `dict` com chaves string, `list` e `tuple`. Mapas, listas e tuplas mantêm etiquetas distintas; conjuntos, chaves não string, NaN, infinitos e tipos não suportados são recusados. `proveniencia()` converte essa árvore para estruturas JSON sem perder a distinção externa documentada.
+
+O formato denso suportado por este adaptador requer uma raiz local regular, `modules.json` e `config.json` JSON válidos, sem referências URL, e sem links simbólicos na raiz ou nos metadados exigidos. Isso é uma verificação de contrato para os caminhos simulados, não uma lista universal de todos os formatos Sentence Transformers nem prova universal de ausência de rede em bibliotecas transitivas. Os testes usam tripwires de socket/urllib e stubs locais; não avaliam inferência densa real.
+
+`requirements.txt` não instala mais `sentence-transformers`. O backend denso permanece disponível somente pelo extra `embeddings` do pacote, que exige `sentence-transformers>=6.3.0` por expor o contrato offline inspecionado. Docker, CI e o pacote base já operavam no modo leve; usuários que precisem de embeddings densos devem instalar o extra explicitamente e fornecer artefato local compatível.
