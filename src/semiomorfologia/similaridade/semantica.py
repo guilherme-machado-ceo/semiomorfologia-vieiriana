@@ -337,6 +337,28 @@ class MotorSemantico:
             normalizados.append(valor_float)
         return tuple(normalizados)
 
+    @staticmethod
+    def _normalizar_para_cosseno(valores: Tuple[float, ...]) -> Tuple[float, ...]:
+        escala = max((abs(valor) for valor in valores), default=0.0)
+        if escala == 0.0:
+            raise _ComparacaoNaoAplicavel("vetor de norma zero")
+        escalados = tuple(valor / escala for valor in valores)
+        norma = math.sqrt(math.fsum(valor * valor for valor in escalados))
+        if not math.isfinite(norma):
+            raise _ValoresInvalidos("norma vetorial não finita")
+        if norma == 0.0:
+            raise _ComparacaoNaoAplicavel("vetor de norma zero")
+        return tuple(valor / norma for valor in escalados)
+
+    @staticmethod
+    def _validar_faixa_cosseno(produto: float, modalidade: str) -> float:
+        if not math.isfinite(produto):
+            raise _ValoresInvalidos("cosseno não finito")
+        limite_inferior = 0.0 if modalidade == "lexical_hash" else -1.0
+        if limite_inferior - TOLERANCIA_COSSENO <= produto <= 1.0 + TOLERANCIA_COSSENO:
+            return min(1.0, max(limite_inferior, produto))
+        raise _ValoresInvalidos("cosseno fora da faixa esperada")
+
     @classmethod
     def _comparar_identificados(cls, esquerdo: VetorIdentificado, direito: VetorIdentificado) -> float:
         if esquerdo.espaco != direito.espaco:
@@ -346,42 +368,12 @@ class MotorSemantico:
         if len(valores_esquerdos) != len(valores_direitos):
             raise _ComparacaoNaoAplicavel("dimensões vetoriais incompatíveis")
 
-        escala_esquerda = max((abs(valor) for valor in valores_esquerdos), default=0.0)
-        escala_direita = max((abs(valor) for valor in valores_direitos), default=0.0)
-        if escala_esquerda == 0.0 or escala_direita == 0.0:
-            raise _ComparacaoNaoAplicavel("vetor de norma zero")
-
-        esquerda_escalada = tuple(valor / escala_esquerda for valor in valores_esquerdos)
-        direita_escalada = tuple(valor / escala_direita for valor in valores_direitos)
-        norma_esquerda = math.sqrt(math.fsum(valor * valor for valor in esquerda_escalada))
-        norma_direita = math.sqrt(math.fsum(valor * valor for valor in direita_escalada))
-        if not math.isfinite(norma_esquerda) or not math.isfinite(norma_direita):
-            raise _ValoresInvalidos("norma vetorial não finita")
-        if norma_esquerda == 0.0 or norma_direita == 0.0:
-            raise _ComparacaoNaoAplicavel("vetor de norma zero")
-
+        esquerdo_normalizado = cls._normalizar_para_cosseno(valores_esquerdos)
+        direito_normalizado = cls._normalizar_para_cosseno(valores_direitos)
         produto = math.fsum(
-            (a / norma_esquerda) * (b / norma_direita)
-            for a, b in zip(esquerda_escalada, direita_escalada)
+            a * b for a, b in zip(esquerdo_normalizado, direito_normalizado)
         )
-        if not math.isfinite(produto):
-            raise _ValoresInvalidos("cosseno não finito")
-        if produto > 1.0:
-            if produto <= 1.0 + TOLERANCIA_COSSENO:
-                produto = 1.0
-            else:
-                raise _ValoresInvalidos("cosseno fora da faixa esperada")
-        if produto < -1.0:
-            if produto >= -1.0 - TOLERANCIA_COSSENO:
-                produto = -1.0
-            else:
-                raise _ValoresInvalidos("cosseno fora da faixa esperada")
-        if esquerdo.espaco.modalidade == "lexical_hash" and produto < 0.0:
-            if produto >= -TOLERANCIA_COSSENO:
-                produto = 0.0
-            else:
-                raise _ValoresInvalidos("cosseno lexical fora da faixa esperada")
-        return produto
+        return cls._validar_faixa_cosseno(produto, esquerdo.espaco.modalidade)
 
     def comparar_vetores(self, esquerdo: VetorIdentificado, direito: VetorIdentificado) -> float:
         """Compara apenas vetores identificados e matematicamente válidos."""
