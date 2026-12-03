@@ -117,15 +117,23 @@ def test_pagina_tem_aba_juridico_sem_em_breve():
     assert "/static/dados/obrigacoes.json" in html
 
 
-def test_curadoria_define_a_classe_e_o_padrao_e_dever():
+def test_curadoria_define_a_classe_e_a_origem_sem_alterar_padrao():
     cur = {"classe_por_dispositivo": {"Art. 48": "obrigação de reparar"}, "decisoes": []}
     doc = {"anotador": "t", "obrigacoes": [_obr(), _obr(dispositivo="Art. 37", G_="devem manter", S="O controlador")]}
     corpus = CORPUS.replace("Art. 48\t", "Art. 37\tArt. 37. O controlador e o operador devem manter registro.\nArt. 48\t", 1)
     d = G.gerar(corpus, {}, [("t.json", doc)], cur)
-    classes = {o["dispositivo"]: o["classe"] for o in d["obrigacoes"]}
-    assert classes == {"Art. 48": "obrigação de reparar", "Art. 37": "dever"}
+    classes = {o["dispositivo"]: (o["classe"], o["classe_origem"]) for o in d["obrigacoes"]}
+    assert classes == {"Art. 48": ("obrigação de reparar", "curadoria"), "Art. 37": ("dever", "padrao_gerador")}
     assert d["curadoria"]["decisoes"] == []
-    assert G.gerar(corpus, {}, [("t.json", doc)])["curadoria"] is None
+    sem_curadoria = G.gerar(corpus, {}, [("t.json", doc)])
+    assert sem_curadoria["curadoria"] is None
+    assert {o["classe_origem"] for o in sem_curadoria["obrigacoes"]} == {"padrao_gerador"}
+
+
+def test_copia_origem_da_data_sem_inventar_valor():
+    fonte = {"coletado_em": "2026-12-02T13:14:21Z", "coletado_em_origem": "metadado histórico"}
+    assert G._fonte(fonte, CORPUS)["coletado_em_origem"] == "metadado histórico"
+    assert G._fonte({}, CORPUS)["coletado_em_origem"] is None
 
 
 def test_curadoria_publicada_cobre_as_tres_decisoes():

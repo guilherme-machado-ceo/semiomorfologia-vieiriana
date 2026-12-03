@@ -3,18 +3,18 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>PANVIEIRA: análise estrutural auditável de textos</title>
-<meta name="description" content="PANVIEIRA: concordanciador de séries paralelas nos sermões de Vieira e laudo de concordância entre anotadores automáticos. Mapa de obrigações da LGPD (arts. 37 a 51) como apoio à leitura. Módulo de analogias em preparação.">
+<title>PANVIEIRA — Demonstração de Inteligência Documental</title>
+<meta name="description" content="Explore aplicações experimentais de análise documental, propostas de anotação e rastreabilidade de fontes em Humanidades e documentos regulatórios.">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="PANVIEIRA">
 <meta property="og:locale" content="pt_BR">
 <meta property="og:url" content="https://panvieira.hubstry.dev/">
-<meta property="og:title" content="PANVIEIRA: análise estrutural auditável de textos">
-<meta property="og:description" content="Concordanciador de séries paralelas nos sermões de Vieira, com laudo de concordância entre anotadores automáticos e trilha de governança aberta.">
+<meta property="og:title" content="PANVIEIRA — Demonstração">
+<meta property="og:description" content="Explore demonstrações experimentais de inteligência documental e registros de evidências.">
 <meta property="og:image" content="https://panvieira.hubstry.dev/static/og-panvieira.png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
-<meta property="og:image:alt" content="PANVIEIRA: análise estrutural auditável de textos">
+<meta property="og:image:alt" content="PANVIEIRA — Demonstração de Inteligência Documental">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="canonical" href="https://panvieira.hubstry.dev/">
 <style>
@@ -92,7 +92,7 @@ th{color:var(--suave);font-weight:600}
 </head>
 <body>
 <header class="topo"><div class="topo-in">
-  <div class="marca"><h1>PANVIEIRA</h1><p>Análise estrutural auditável de textos</p></div>
+  <div class="marca"><h1>PANVIEIRA</h1><p>Demonstração experimental de inteligência documental · <a href="https://guilherme-machado-ceo.github.io/semiomorfologia-vieiriana/">Site institucional</a></p></div>
   <nav role="tablist">
     <button role="tab" aria-selected="true" data-p="humanidades" id="aba-humanidades" aria-controls="humanidades">Humanidades digitais</button>
     <button role="tab" aria-selected="false" data-p="governanca" id="aba-governanca" aria-controls="governanca">Governança de IA</button>
@@ -106,13 +106,13 @@ th{color:var(--suave);font-weight:600}
 <section class="painel ativo" id="humanidades" role="tabpanel" aria-labelledby="aba-humanidades">
   <div class="prosa">
     <h2>Concordanciador da pluralidade de forma unitária</h2>
-    <p>Propostas de ocorrência, em três sermões de Vieira, de séries paralelas que compartilham um núcleo predicativo invariante (<b>G</b>), cada ramo com um diferenciador (<b>S</b>) e um locus (<b>C</b>). As propostas vêm de dois modelos de linguagem de famílias diferentes, que anotam às cegas; cada trecho é conferido literalmente contra o texto, e o laudo de concordância entre os dois fica exposto na aba Governança. A leitura parte da análise de Jamil Almansur Haddad sobre a série paralela da Sexagésima (<i>Vieira e o Barroco Brasileiro</i>, 1957, p. 14-15); a formalização em G, S e C é deste projeto. <span class="selo" id="selo">anotação dupla às cegas</span></p>
+    <p>Propostas de ocorrência, em três sermões de Vieira, de séries paralelas que compartilham um núcleo predicativo invariante (<b>G</b>), cada ramo com um diferenciador (<b>S</b>) e um locus (<b>C</b>). Dois modelos anotaram o mesmo texto com o mesmo manual. O procedimento inclui conferência literal dos trechos contra o texto-fonte. Essa conferência mostra que o trecho existe, não que a interpretação está correta. A comparação entre os anotadores está disponível na aba Governança. A leitura parte da análise de Jamil Almansur Haddad sobre a série paralela da Sexagésima (<i>Vieira e o Barroco Brasileiro</i>, 1957, p. 14-15); a formalização em G, S e C é deste projeto. <span class="selo" id="selo" hidden>Anotação dupla por modelos</span></p>
   </div>
   <div class="cards" id="cards"></div>
   <div class="filtros">
     <select id="f-sermao" aria-label="Sermão"><option value="">Todos os sermões</option></select>
     <select id="f-cat" aria-label="Categoria"><option value="">Nuclear e expandido</option><option value="nuclear">Só nuclear</option><option value="expandido">Só expandido</option></select>
-    <select id="f-mod" aria-label="Anotador"><option value="">Todas as ocorrências</option><option value="claude">Anotações do Claude</option><option value="gemini">Anotações do Gemini</option><option value="concordante">Só concordantes</option><option value="mesma_passagem">Passagem sobreposta (proximidade, não concordância)</option><option value="divergente">Só divergentes</option></select>
+    <select id="f-mod" aria-label="Anotador"><option value="">Todas as ocorrências</option><option value="claude">Anotações do Claude</option><option value="gemini">Anotações do Gemini</option><option value="concordante">Só concordantes</option><option value="mesma_passagem">Passagem sobreposta (proximidade, não concordância)</option><option value="divergente">Sem concordância</option></select>
     <select id="f-ord" aria-label="Ordem"><option value="pos">Ordem do texto</option><option value="lema">Lema de G</option></select>
     <input type="search" id="f-busca" placeholder="Buscar no G ou no lema" aria-label="Busca">
     <button class="acao" id="csv">Exportar CSV</button>
@@ -125,7 +125,7 @@ th{color:var(--suave);font-weight:600}
 <section class="painel" id="governanca" role="tabpanel" aria-labelledby="aba-governanca">
   <div class="prosa">
     <h2>Laudo de concordância entre anotadores automáticos</h2>
-    <p>Cada parágrafo foi anotado às cegas por dois modelos de linguagem de empresas diferentes, com o mesmo manual. Todo trecho citado é conferido contra o texto da fonte, e trechos inexistentes são descartados. Concordância entre modelos não é acerto: a decisão sobre cada proposta caberá a um revisor humano, etapa que ainda não foi feita.</p>
+    <p>Dois modelos de linguagem anotaram o mesmo texto com o mesmo manual. A conferência literal mostra que o trecho existe, não que a leitura está correta. Concordância entre modelos não comprova acurácia. Nesta vertical, não há registro de decisão de curadoria sobre as propostas.</p>
   </div>
   <div class="cards" id="gov-cards"></div>
   <div class="prosa" id="gov-texto"></div>
@@ -133,17 +133,19 @@ th{color:var(--suave);font-weight:600}
 
 <section class="painel" id="juridico" role="tabpanel" aria-labelledby="aba-juridico">
   <div class="prosa">
-    <h2>Mapa de obrigações: LGPD, arts. 37 a 51</h2>
-    <p>O mesmo método aplicado a leis. Cada obrigação é lida com a mesma tupla: o dever (<b>G</b>, por exemplo "deverá comunicar"), quem o cumpre (<b>S</b>) e em que condição ou prazo (<b>C</b>). As propostas vêm de dois modelos de linguagem de famílias diferentes, que anotam às cegas o texto compilado da Lei 13.709/2018 coletado do Planalto. Todo trecho citado é conferido automaticamente contra o dispositivo indicado, e os que não existem lá como palavra inteira são descartados. As classificações em que os modelos divergem são decididas pela curadoria do projeto, com fundamento registrado na trilha. <span class="selo" id="selo-jur">dois modelos · prova literal · curadoria</span></p>
-    <p><b>Ferramenta de apoio à leitura; não constitui aconselhamento jurídico.</b> A tabela não afirma que alguém cumpre ou descumpre a lei: ela só aponta onde o texto expressa um dever. Na dúvida, prevalece o texto oficial. A plataforma pode ser complementada, sob contratação, por consultoria jurídica especializada, como camada adicional à análise feita por inteligência artificial.</p>
+    <h2>Mapa de propostas de obrigações da LGPD, arts. 37 a 51</h2>
+    <p>O mesmo método aplicado a leis. Cada proposta de obrigação é lida com a mesma tupla: o dever (<b>G</b>, por exemplo "deverá comunicar"), quem o cumpre (<b>S</b>) e em que condição ou prazo (<b>C</b>). Modelos anotaram o texto compilado da Lei 13.709/2018, coletado da fonte registrada. A conferência literal mostra que o trecho existe no dispositivo, não que a interpretação está correta. A trilha registra decisões de curadoria do projeto sobre classificações de determinados dispositivos, com fundamento registrado. A curadoria do projeto não equivale a revisão jurídica especializada. <span class="selo" id="selo-jur" data-claim="selo-jur" hidden></span></p>
+    <p id="aviso-juridico" data-claim="aviso-juridico"><b>Ferramenta de apoio à leitura.</b> As propostas de obrigações vêm de modelos de linguagem e são submetidas ao procedimento de conferência literal contra o dispositivo. A conferência literal não comprova que a interpretação está correta. A classificação de determinados dispositivos foi decidida pela curadoria do projeto, que não equivale a revisão jurídica especializada. A tabela não é uma lista de obrigações juridicamente validadas, não afirma cumprimento ou descumprimento da lei e não constitui aconselhamento jurídico. Na dúvida, prevalece o texto oficial. Não há registro de validação jurídica especializada neste conjunto.</p>
+    <p id="limite-literal-jur" data-claim="limite-literal-jur">A conferência literal mostra que o trecho existe no dispositivo, não que a interpretação está correta.</p>
+    <p id="limite-curadoria-jur" data-claim="limite-curadoria-jur">A decisão de curadoria se refere ao dispositivo correspondente, não necessariamente a uma adjudicação individual de cada proposta.</p>
   </div>
   <div class="filtros">
     <select id="f-disp" aria-label="Dispositivo"><option value="">Todos os dispositivos</option></select>
-    <span class="conta" id="conta-jur" aria-live="polite"></span>
+    <span class="conta" id="conta-jur" data-claim="contador-propostas" aria-live="polite"></span>
   </div>
-  <p class="legenda">No texto do dispositivo, os trechos de <mark class="g">G</mark>, <mark class="s">S</mark> e <mark class="c">C</mark> aparecem destacados. "—" indica que o dispositivo não diz quem cumpre ou não traz condição ou prazo; nada foi completado.</p>
+  <p class="legenda">No texto do dispositivo, os trechos de <mark class="g">G</mark>, <mark class="s">S</mark> e <mark class="c">C</mark> aparecem destacados. "—" indica que o dispositivo não diz quem cumpre ou não traz condição ou prazo; nada foi completado. Confiança declarada é o valor informado pelo próprio modelo; não mede acerto nem validade jurídica.</p>
   <div class="rolagem"><table id="obrigacoes"><thead><tr><th>Dispositivo</th><th>Classe</th><th>G (dever)</th><th>S (quem cumpre)</th><th>C (condição ou prazo)</th><th>Trecho literal</th><th>Confiança declarada</th><th>Anotador</th></tr></thead><tbody></tbody></table></div>
-  <div class="prosa" id="jur-trilha"></div>
+  <div class="prosa" id="jur-trilha"><p id="indicador-hash-historico" data-claim="indicador-hash-historico">Registro de conferência indisponível.</p></div>
 </section>
 
 <section class="painel" id="analogias" role="tabpanel" aria-labelledby="aba-analogias"><div class="prosa">
@@ -155,21 +157,21 @@ th{color:var(--suave);font-weight:600}
 <section class="painel" id="metodo" role="tabpanel" aria-labelledby="aba-metodo"><div class="prosa">
   <h2>Método</h2>
   <h3>Executado</h3>
-  <p><b>1. Fonte registrada.</b> Transcrições em domínio público, com a revisão exata da página, a data de coleta e a impressão digital (SHA-256) de cada sermão, listadas na aba Governança.</p>
+  <p><b>1. Fonte registrada.</b> Transcrições do Wikisource, com informações de revisão da página, coleta e SHA-256 registrado, conforme os dados disponíveis. O SHA-256 identifica os bytes registrados; não comprova a autenticidade da origem.</p>
   <p><b>2. Regra escrita.</b> Manual de anotação versionado (v3), com definições operacionais, exemplos e contraexemplos. Os exemplos do manual saem dos próprios sermões anotados; a concordância nesses trechos não é evidência independente.</p>
-  <p><b>3. Dois anotadores às cegas.</b> Modelos de linguagem de famílias diferentes anotam o mesmo texto sem ver a resposta um do outro.</p>
+  <p><b>3. Dois anotadores.</b> Modelos de linguagem de famílias diferentes anotam o mesmo texto com o mesmo manual.</p>
   <p><b>4. Prova literal e posição.</b> Todo trecho afirmado deve existir no texto como palavra inteira, e cada ramo é localizado por posição. A verificação é automática. Ela prova que o trecho existe, não que a análise está certa.</p>
   <p><b>5. Concordância entre anotadores.</b> Casamento ótimo das estruturas, com pelo menos dois ramos correspondentes; estruturas não casadas cujos trechos se sobrepõem no parágrafo ficam num estado próprio, "passagem sobreposta". Esse estado registra proximidade de extensão no texto, não identidade entre as propostas: os dois modelos podem ter visto estruturas diferentes no mesmo trecho.</p>
   <h3>Planejado</h3>
-  <p><b>6. Curadoria.</b> As divergências entre anotadores são decididas pela curadoria do projeto, com fundamento registrado e pareceres de modelos de famílias diferentes. Já aplicada na vertical Jurídica; nos sermões, as decisões formarão a amostra de referência.</p>
-  <p><b>7. Medição contra a referência.</b> Acerto de cada anotador, calibração da confiança declarada e evolução do manual, com um conjunto de desenvolvimento separado do conjunto de medição.</p>
+  <p><b>6. Curadoria.</b> A curadoria do projeto poderá decidir divergências entre anotadores com fundamento registrado. Nos sermões, não há registro de decisão de curadoria sobre as propostas. Na vertical Jurídico, há decisões registradas sobre classificações de determinados dispositivos.</p>
+  <p><b>7. Medição contra referência independente.</b> A acurácia e a calibração devem ser avaliadas contra uma referência independente, ainda não aplicada neste conjunto.</p>
   <p>Código e dados: <a href="https://github.com/guilherme-machado-ceo/semiomorfologia-vieiriana">github.com/guilherme-machado-ceo/semiomorfologia-vieiriana</a>.</p>
   <h3>Contato</h3>
-  <p>Para pesquisa, parcerias acadêmicas ou aplicação do método em textos jurídicos e institucionais, fale com Guilherme Gonçalves Machado pelo <a href="https://www.linkedin.com/in/guilhermegoncalvesmachado/" rel="noopener">LinkedIn</a>.</p>
+  <p>Para pesquisa, parcerias acadêmicas ou projetos-piloto de inteligência documental, fale com Guilherme Gonçalves Machado pelo <a href="https://www.linkedin.com/in/guilhermegoncalvesmachado" rel="noopener">LinkedIn</a>.</p>
 </div></section>
 </main>
 
-<footer class="rodape" id="rodape">Hubstry Deep Tech · Guilherme Gonçalves Machado · <a href="https://www.linkedin.com/in/guilhermegoncalvesmachado/" rel="noopener">Contato</a></footer>
+<footer class="rodape" id="rodape">Hubstry Deep Tech · Guilherme Gonçalves Machado · <a href="https://guilherme-machado-ceo.github.io/semiomorfologia-vieiriana/">Site institucional</a> · <a href="https://www.linkedin.com/in/guilhermegoncalvesmachado" rel="noopener">Conversar sobre um projeto-piloto</a></footer>
 
 <script>
 const $=s=>document.querySelector(s);
@@ -228,7 +230,7 @@ function render(){
   $("#conta").textContent=`${o.length} ocorrência${o.length===1?"":"s"}`;
   $("#kwic").innerHTML=o.map(x=>{
     const a=vista(x);
-    const tag=!x.cobertura_completa?'<span class="tag">cobertura parcial</span>':x.status==="concordante"?'<span class="tag ambos">2 modelos</span>':x.status==="mesma_passagem"?'<span class="tag um">passagem sobreposta</span>':`<span class="tag um">só ${esc(NOME[x.modelos[0]])}</span>`;
+    const tag=!x.cobertura_completa?'<span class="tag">resposta parcial dos modelos</span>':x.status==="concordante"?'<span class="tag ambos">2 modelos</span>':x.status==="mesma_passagem"?'<span class="tag um">passagem sobreposta</span>':`<span class="tag um">só ${esc(NOME[x.modelos[0]])}</span>`;
     const cats=[...new Set(x.modelos.map(m=>x.anotacoes[m].categoria))];
     const cat=(sel==="claude"||sel==="gemini"||cats.length===1)?a.categoria:x.modelos.map(m=>`${NOME[m]}: ${x.anotacoes[m].categoria}`).join(" · ");
     let h=`<div class="linha" data-id="${esc(x.id)}" tabindex="0" role="button" aria-expanded="${abertos.has(x.id)}">
@@ -241,7 +243,7 @@ function render(){
       const fonte=String(x.fonte||"").startsWith("https://")?`<a href="${esc(x.fonte)}" target="_blank" rel="noopener">fonte (Wikisource, revisão coletada)</a>`:"";
       const nota=x.status==="concordante"?`Casamento entre anotadores: índice ${esc(x.match_score)} (0,4 × semelhança de G + 0,6 × proporção de ramos casados), ${x.branch_mapping.length} ramos casados. `:x.status==="mesma_passagem"?`Passagem sobreposta: os trechos das duas propostas se sobrepõem (índice ${esc(x.match_score)}). Isso indica proximidade no texto, não que as propostas sejam a mesma estrutura. `:"";
       h+=`<div class="detalhe"><div class="grade">${ms.map(m=>painelAnotacao(x,m)).join("")}</div>
-      <p class="legenda">${nota}Validação humana: ${x.validacao==="nao_validado"?"não feita":esc(x.validacao)} · ${fonte}</p></div>`;
+      <p class="legenda">${nota}Decisão de curadoria: sem registro nesta vertical · ${fonte}</p></div>`;
     }
     return h+"</div>";
   }).join("")||'<p style="padding:12px">Nenhuma ocorrência com esses filtros.</p>';
@@ -252,7 +254,7 @@ function cards(){
   const max=Math.max(...D.sermoes.map(s=>(porS[s.titulo]?.t||0)/s.n_paragrafos));
   $("#cards").innerHTML=D.sermoes.map(s=>{const v=porS[s.titulo]||{t:0,c:0,p:0},d=v.t/s.n_paragrafos,mil=v.t/s.palavras*1000;
     return `<div class="card"><b>${v.t} propostas</b><span>${esc(s.titulo)}</span><br><span>${v.c} dos dois modelos · ${v.p} com passagem sobreposta · ${v.t-v.c-v.p} de um só modelo · ${d.toFixed(2)} por parágrafo · ${mil.toFixed(1)} por mil palavras · em ${s.paragrafos_com_ocorrencia} de ${s.n_paragrafos} parágrafos</span><div class="barra"><i style="width:${(d/max*100).toFixed(0)}%"></i></div></div>`}).join("");
-  $("#selo").textContent=`anotação dupla às cegas · ${D.ocorrencias.length} propostas`;
+  $("#selo").textContent=`Anotação dupla por modelos · ${D.ocorrencias.length} propostas`;$("#selo").hidden=false;
 }
 
 function governanca(){
@@ -260,19 +262,19 @@ function governanca(){
   $("#gov-cards").innerHTML=[
     [c.estruturas,"estruturas retidas após a triagem · "+c.nome],
     [m.estruturas,"estruturas retidas após a triagem · "+m.nome],
-    [c.com_alerta+m.com_alerta,"estruturas retidas com alerta de validação (ver trilha)"],
+    [c.com_alerta+m.com_alerta,"estruturas retidas com alerta de forma (ver trilha)"],
     [g.concordantes,"concordantes (casamento ótimo, ≥ 2 ramos)"],
     [g.mesma_passagem,"passagens sobrepostas sem concordância (proximidade, não identidade)"],
-    [g.f1.toFixed(2),"F1 de concordância estrita"],
-    [g.f1_por_passagem.toFixed(2),"F1 por sobreposição de trecho (complementar; não é concordância estrutural)"],
+    [g.f1.toFixed(2),"F1 de concordância estrita entre os dois anotadores (não é acurácia)."],
+    [g.f1_por_passagem.toFixed(2),"F1 por sobreposição de trecho entre os dois anotadores (complementar; não é concordância estrutural nem acurácia)."],
     [`${g.mesma_categoria}/${g.concordantes}`,"mesma categoria quando concordam"],
   ].map(([v,t])=>`<div class="card"><b>${esc(v)}</b><span>${esc(t)}</span></div>`).join("");
   const linhaAud=x=>esc(`${x.estruturas_brutas} brutas · descartadas: ${x.rejeitadas_pelo_anotador} rejeitadas pelo próprio anotador (confiança zero), ${x.nao_literais_descartadas} com trecho não literal, ${x.menos_de_dois_ramos} com menos de dois ramos · alertas nas retidas: ${x.elipse_inconsistente} elipse inconsistente, ${x.sem_G_explicito} sem G explícito em nenhum ramo, ${x.G_difere_do_texto} G diferente do texto, ${x.trechos_sobrepostos} trechos sobrepostos, ${x.posicao_fora_de_ordem} fora de ordem, ${x.ramo_disperso} ramo disperso · ${x.blocos_sem_resposta} blocos sem resposta`);
   $("#gov-texto").innerHTML=`
   <h3>Leitura</h3>
-  <p>Das estruturas do Claude, ${pc(g.confirmadas_claude)} também foram encontradas pelo Gemini; das do Gemini, ${pc(g.confirmadas_gemini)} pelo Claude. Em ${esc(g.mesma_passagem)} casos, propostas não casadas dos dois modelos ocupam trechos sobrepostos. Isso indica proximidade no texto, não concordância: os modelos podem ter visto estruturas diferentes no mesmo trecho. O F1 estrito é a medida de concordância estrutural; o F1 por sobreposição é só complementar. Estes números comparam dois anotadores automáticos entre si; não são acurácia, que só a adjudicação humana pode medir.</p>
+  <p>Das estruturas do Claude, ${pc(g.confirmadas_claude)} também foram encontradas pelo Gemini; das do Gemini, ${pc(g.confirmadas_gemini)} pelo Claude. Em ${esc(g.mesma_passagem)} casos, propostas não casadas dos dois modelos ocupam trechos sobrepostos. Isso indica proximidade no texto, não concordância: os modelos podem ter visto estruturas diferentes no mesmo trecho. O F1 estrito é a medida de concordância estrutural; o F1 por sobreposição é só complementar. Estes números comparam dois anotadores automáticos entre si; não são acurácia. A acurácia deve ser avaliada contra uma referência independente, ainda não aplicada neste conjunto.</p>
   <h3>Confiança declarada e concordância (exploratório)</h3>
-  <p>Confiança média declarada pelo Gemini: ${esc(m.confianca_media_concordantes)} nas estruturas que o outro modelo também encontrou e ${esc(m.confianca_media_isoladas)} nas demais. No Claude: ${esc(c.confianca_media_concordantes)} e ${esc(c.confianca_media_isoladas)}. Isso mede a relação entre confiança e <i>concordância entre modelos</i>, e não entre confiança e acerto: uma estrutura confirmada pelos dois pode estar errada, e uma isolada pode estar certa. A calibração propriamente dita só poderá ser medida contra a adjudicação humana.</p>
+  <p>Confiança média declarada pelo Gemini: ${esc(m.confianca_media_concordantes)} nas estruturas que o outro modelo também encontrou e ${esc(m.confianca_media_isoladas)} nas demais. No Claude: ${esc(c.confianca_media_concordantes)} e ${esc(c.confianca_media_isoladas)}. Isso mede a relação entre confiança e <i>concordância entre modelos</i>, e não entre confiança e acerto: uma estrutura confirmada pelos dois pode estar errada, e uma isolada pode estar certa. A calibração deve ser avaliada contra uma referência independente, ainda não aplicada neste conjunto.</p>
   <h3>Trilha e validação</h3>
   <div class="rolagem"><table><tr><th>Item</th><th>Registro</th></tr>
   ${D.sermoes.map(s=>`<tr><td>${esc(s.titulo)}</td><td>${esc(s.edicao)} · revisão ${esc(s.revid)} do Wikisource, coletada em ${esc(s.obtido_em)} · SHA-256 ${esc(s.sha256)}</td></tr>`).join("")}
@@ -312,12 +314,28 @@ fetch("/static/dados/concordancia.json").then(r=>{if(!r.ok)throw new Error("HTTP
     const alternar=l=>{const id=l.dataset.id;abertos.has(id)?abertos.delete(id):abertos.add(id);render();const n=document.querySelector(`.linha[data-id="${CSS.escape(id)}"]`);if(n)n.focus();};
     $("#kwic").addEventListener("click",e=>{const l=e.target.closest(".linha");if(!l||e.target.closest(".detalhe"))return;alternar(l);});
     $("#kwic").addEventListener("keydown",e=>{if((e.key==="Enter"||e.key===" ")&&e.target.classList.contains("linha")){e.preventDefault();alternar(e.target);}});
-    $("#rodape").innerHTML=`${esc(D.edicao)} · Referência de partida: HADDAD, J. A. <i>Vieira e o Barroco Brasileiro</i>. São Paulo: Cia. Editora Nacional, 1957 · Hubstry Deep Tech · Guilherme Gonçalves Machado · <a href="https://www.linkedin.com/in/guilhermegoncalvesmachado/" rel="noopener">Contato</a>`;
+    $("#rodape").innerHTML=`${esc(D.edicao)} · Referência de partida: HADDAD, J. A. <i>Vieira e o Barroco Brasileiro</i>. São Paulo: Cia. Editora Nacional, 1957 · Hubstry Deep Tech · Guilherme Gonçalves Machado · <a href="https://www.linkedin.com/in/guilhermegoncalvesmachado" rel="noopener">Conversar sobre um projeto-piloto</a>`;
     cards();render();governanca();
   }catch(e){console.error(e);avisar("Os dados foram carregados, mas houve um erro ao montar a página.");}
 }).catch(e=>{console.error(e);avisar("Não foi possível carregar os dados.");});
 // Jurídico: mapa de obrigações (dados próprios; uma falha aqui não afeta as outras abas).
 let J=null;
+/* claims:inicio */
+function indicadorHashHistorico(valor, indisponivel=false){
+  if(indisponivel)return "Registro de conferência indisponível.";
+  if(valor===true)return "Conferência SHA-256 do texto-fonte: positiva no registro.";
+  if(valor===false)return "Conferência SHA-256 do texto-fonte: negativa no registro.";
+  return "Conferência SHA-256 do texto-fonte: não demonstrada.";
+}
+function origemClasse(proposta){
+  if(proposta?.classe_origem==="curadoria")return `${proposta.classe||"Classe"} · decisão de curadoria`;
+  if(proposta?.classe_origem==="padrao_gerador")return `${proposta.classe||"Classe"} · regra padrão do gerador (sem decisão de curadoria)`;
+  return `${proposta?.classe||"Classe"} · origem não registrada`;
+}
+function contadorPropostas(propostas,total){
+  return propostas.length?`${propostas.length} de ${total} propostas`:"Nenhuma proposta neste filtro.";
+}
+/* claims:fim */
 function marcarTrecho(texto,pos){
   const t=Object.entries(pos||{}).map(([p,[a,b]])=>({c:p.toLowerCase(),a,b})).sort((x,y)=>x.a-y.a);
   let h="",i=0;t.forEach(m=>{if(m.a<i)return;h+=esc(texto.slice(i,m.a))+`<mark class="${m.c}">${esc(texto.slice(m.a,m.b))}</mark>`;i=m.b;});
@@ -325,22 +343,24 @@ function marcarTrecho(texto,pos){
 }
 function obrigacoes(){
   const f=$("#f-disp").value,o=J.obrigacoes.filter(x=>!f||x.dispositivo===f),traco=v=>v==null?"—":esc(v);
-  $("#obrigacoes tbody").innerHTML=o.map(x=>`<tr><td>${esc(x.dispositivo)}</td><td>${esc(x.classe||"dever")}</td><td>${esc(x.G)}</td><td>${traco(x.S)}</td><td>${traco(x.C)}</td><td style="font:14px/1.5 var(--serif)">${marcarTrecho(J.dispositivos[x.dispositivo],x.posicoes)}</td><td>${esc(x.confianca)}</td><td>${esc(x.anotador)}</td></tr>`).join("")||`<tr><td colspan="8">Nenhuma obrigação neste filtro.</td></tr>`;
-  $("#conta-jur").textContent=`${o.length} de ${J.obrigacoes.length} obrigações`;
+  $("#obrigacoes tbody").innerHTML=o.map(x=>`<tr><td>${esc(x.dispositivo)}</td><td>${esc(origemClasse(x))}</td><td>${esc(x.G)}</td><td>${traco(x.S)}</td><td>${traco(x.C)}</td><td style="font:14px/1.5 var(--serif)">${marcarTrecho(J.dispositivos[x.dispositivo],x.posicoes)}</td><td>${esc(x.confianca)}</td><td>${esc(x.anotador)}</td></tr>`).join("")||`<tr><td colspan="8">Nenhuma proposta neste filtro.</td></tr>`;
+  $("#conta-jur").textContent=contadorPropostas(o,J.obrigacoes.length);
 }
 function trilhaJuridico(){
   const a=J.auditoria,f=J.fonte,m=Object.entries(a.descartadas_por_motivo).filter(([,n])=>n).map(([k,n])=>`${n} ${k.replace(/_/g," ")}`).join(", ")||"nenhuma";
-  $("#selo-jur").textContent=`dois modelos · prova literal · curadoria · ${a.aceitas} propostas`;
-  $("#jur-trilha").innerHTML=`<h3>Trilha</h3><div class="rolagem"><table><tr><th>Item</th><th>Registro</th></tr>
-  <tr><td>Fonte</td><td>${esc(f.norma)}, ${esc(f.recorte)} · <a href="${esc(f.url)}" rel="noopener">${esc(f.url)}</a> · coletado em ${esc(f.coletado_em)} · SHA-256 ${esc(f.sha256)}${f.sha256_confere?"":" (não confere com fonte.json)"}</td></tr>
-  <tr><td>Conferência</td><td>${esc(a.brutas)} propostas · ${esc(a.aceitas)} aceitas · ${esc(a.descartadas)} descartadas (${esc(m)}) · critério: ${esc(a.criterio)}</td></tr>
+  const decissoes=(J.curadoria?.decisoes||[]).length;
+  $("#selo-jur").textContent=`${J.obrigacoes.length} propostas · ${decissoes} decisões de curadoria registradas`;
+  $("#selo-jur").hidden=false;
+  $("#jur-trilha").innerHTML=`<h3>Trilha</h3><p id="indicador-hash-historico" data-claim="indicador-hash-historico">${esc(indicadorHashHistorico(f.sha256_confere))}</p><div class="rolagem"><table><tr><th>Item</th><th>Registro</th></tr>
+  <tr><td>Fonte</td><td>${esc(f.norma)}, ${esc(f.recorte)} · <a href="${esc(f.url)}" rel="noopener">${esc(f.url)}</a> · Data de coleta registrada: ${esc(f.coletado_em)} (${esc(f.coletado_em_origem||"origem da data não registrada")}). · SHA-256 do texto extraído (${esc(f.arquivo)}): ${esc(f.sha256)}.</td></tr>
+  <tr><td>Conferência</td><td>${esc(a.brutas)} propostas brutas · ${esc(a.aceitas)} registradas como aprovadas na conferência literal · ${esc(a.descartadas)} descartadas (${esc(m)}). A conferência literal não avalia a correção da interpretação. Critério: ${esc(a.criterio)}</td></tr>
   <tr><td>Aviso</td><td>${esc(J.aviso)}</td></tr></table></div>${curadoriaJuridica()}`;
 }
 function curadoriaJuridica(){
   const c=J.curadoria;if(!c)return "";
   const cls=Object.entries(c.classes||{}).map(([k,v])=>`<tr><td>${esc(k)}</td><td>${esc(v)}</td></tr>`).join("");
   const dec=(c.decisoes||[]).map(d=>`<tr><td>${esc(d.questao)}</td><td><b>${esc(d.decisao)}</b><br>${esc(d.fundamento)} (${esc(d.convergencia)})</td></tr>`).join("");
-  return `<h3>Decisões de curadoria (${esc(c.versao)}, ${esc(c.data)})</h3><p>${esc(c.natureza)} Decidido por: ${esc(c.decidido_por)}. Pareceres consultados: ${esc((c.pareceres_consultados||[]).join("; "))}.${c.camada_opcional?" Camada opcional: "+esc(c.camada_opcional):""}</p>
+  return `<h3>Decisões de curadoria (${esc(c.versao)}, ${esc(c.data)})</h3><p>A trilha registra decisões de curadoria do projeto sobre classificações de determinados dispositivos, com fundamento registrado. A curadoria do projeto não equivale a revisão jurídica especializada. Pareceres consultados: modelos de linguagem. Os arquivos dos pareceres não estão publicados neste repositório. Dois dos modelos também atuaram como anotadores.${c.camada_opcional?" Camada opcional: "+esc(c.camada_opcional):""}</p>
   <div class="rolagem"><table><tr><th>Classe</th><th>Definição</th></tr>${cls}</table></div>
   <div class="rolagem"><table><tr><th>Questão</th><th>Decisão</th></tr>${dec}</table></div>`;
 }
@@ -351,7 +371,7 @@ fetch("/static/dados/obrigacoes.json").then(r=>{if(!r.ok)throw new Error("HTTP "
     $("#f-disp").addEventListener("change",obrigacoes);
     obrigacoes();trilhaJuridico();
   }catch(e){console.error(e);$("#obrigacoes tbody").innerHTML=`<tr><td colspan="8">Os dados foram carregados, mas houve um erro ao montar a tabela.</td></tr>`;}
-}).catch(e=>{console.error(e);$("#obrigacoes tbody").innerHTML=`<tr><td colspan="8">Não foi possível carregar as obrigações.</td></tr>`;});
+}).catch(e=>{console.error(e);$("#selo-jur").hidden=true;$("#conta-jur").textContent="Registro de conferência indisponível.";$("#jur-trilha").innerHTML=`<p id="indicador-hash-historico" data-claim="indicador-hash-historico">${indicadorHashHistorico(null,true)}</p>`;$("#obrigacoes tbody").innerHTML=`<tr><td colspan="8">Dados jurídicos indisponíveis.</td></tr>`;});
 </script>
 </body>
 </html>
