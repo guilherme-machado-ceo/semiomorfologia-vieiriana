@@ -7,14 +7,16 @@
 
 ---
 
-## 1. Política de execução remota (REV-01)
+## 1. Política de execução (REV-01)
 
-Esta ADR foi proposta em ambiente remoto (Kiro Web) com processamento exclusivamente remoto. As execuções de validação e geração de manifestos seguem estas regras:
+A engenharia do projeto é **remote-first**: desenvolvimento, revisão, validação documental e CI são executados no ambiente remoto do Kiro Web. Esta revisão foi executada remotamente na branch `docs/adr-0002-governanca-ia`.
 
-- **Execução remota:** Todo o processamento ocorre em infraestrutura remota com acesso limitado ao repositório local.
-- **Determinismo:** Quando possível, processamento offline e determinístico para garantir reprodutibilidade.
-- **Execução única:** Cada geração ou verificação deve produzir um único resultado determinístico, exceto quando falhas de rede ou recursos externos forem registradas como `not_demonstrated`.
-- **Verificação remota:** O verificador offline deve operar sem acesso à rede e sem chamadas a fornecedores externos.
+O produto é **offline-first**: a geração, a verificação e a exportação de manifestos devem funcionar sem acesso à rede, sem serviço remoto obrigatório e sem chamadas a fornecedores externos. A execução remota é um contexto de engenharia, não um requisito para usar ou verificar o produto.
+
+Como política operacional vigente, é proibido executar processamento pesado no notebook do fundador. Processamentos de engenharia que excedam a revisão documental, inclusive testes extensos, benchmarks e builds, devem permanecer na infraestrutura remota autorizada ou no CI existente.
+
+- **Determinismo:** entradas materiais idênticas produzem as mesmas representações canônicas e os mesmos hashes determinísticos.
+- **Verificação:** o verificador opera localmente e sem rede; falhas ou limites de recursos são registrados como evidência, sem alterar os contratos legados.
 
 ---
 
@@ -37,99 +39,71 @@ A ADR-0002 é uma formalização da arquitetura de governança proposta durante 
 - Taxonomia de evidências distinta para integridade, literalidade, estrutura, semântica, concordância, curadoria e revisão especializada
 - Separação clara entre dados materiais determinísticos e metadados voláteis de execução
 
-### 2.3 Integridade do Documento
+### 2.3 Identificadores e integridade do documento
 
-A versão atual do documento ADR-0002 está associada ao commit:
+A versão inicial desta proposta está associada ao commit `4172303dcc15b2550cce752c03885619fb79cb28`, na branch `docs/adr-0002-governanca-ia` e no PR #19. Esse SHA identifica um commit Git; ele não é `manifest_id`, `material_sha256` nem `provenance_sha256`.
 
-- **SHA base:** `4172303dcc15b2550cce752c03885619fb79cb28`
-- **Branch:** `docs/adr-0002-governanca-ia`
-- **PR:** #19
+O contrato `audit-manifest/v1` define quatro identificadores distintos:
 
-Qualquer alteração subsequente será rastreável via histórico do repositório.
+| Campo | Semântica |
+|---|---|
+| `material_sha256` | Hash SHA-256 do conteúdo material determinístico canonizado. |
+| `provenance_sha256` | Hash SHA-256 da proveniência determinística canonizada. |
+| `run_id` | Identificador individual, opaco e volátil de uma execução. |
+| `manifest_id` | Hash SHA-256 do envelope de versão e dos dois hashes determinísticos; identifica exatamente a combinação material-proveniência. |
 
----
-
-## 3. Roadmap sequencial de revisões (REV-03)
-
-As revisões documentais deste ciclo são executadas na seguinte ordem:
-
-| Número | Título | Área | Status |
-|---|---|---|---|
-| REV-01 | Política de execução remota | Execução | **APLICADA** |
-| REV-02 | Identidade proveniência e integridade | Governança | **APLICADA** |
-| REV-03 | Roadmap sequencial | Processo | **APLICADA** |
-| REV-04 | Simplificação dos estados de evidência | Taxonomia | **PENDENTE** |
-| REV-05 | Claims da interface | Documentação | **PENDENTE** |
-
-**Estado atual:** REV-01 a REV-03 aplicadas; REV-04 e REV-05 pendentes.
+O design especifica os campos incluídos e excluídos, a canonicalização, a ausência de autorreferência e a diferença entre hashes do manifesto e do repositório. Qualquer alteração subsequente permanece rastreável pelo histórico Git e pelos identificadores do sidecar.
 
 ---
 
-## 4. Simplificação dos estados de evidência (REV-04)
+## 3. Roadmap operacional (REV-03)
 
-A taxonomia de estados proposta na Seção "Falhas e valores desconhecidos" é simplificada para dois níveis:
+A ordem operacional obrigatória é:
 
-### 4.1 Nível 1 — Disponibilidade (OBRIGATÓRIO)
+1. **Sprint 1A — ADR-0002.** Formalização e revisão documental desta decisão.
+2. **Sprint 2A.1 — R-01 e R-02.** Não iniciada por esta ADR.
+3. **Sprint 2A.2 — R-13.** Depende da conclusão aplicável da Sprint 2A.1.
+4. **Sprint 2A.3 — R-14.** Depende da conclusão aplicável da Sprint 2A.2.
+5. **TSK-010 — Claims da interface, prioridade P1.** Requer decisão de produto específica; não altera a interface nesta revisão documental.
+6. **Sprint 1B em diante — Contrato de governança.** Implementação progressiva, reversível e sujeita às dependências em `tasks.md`.
 
-| Estado | Significado | Uso |
-|---|---|---|
-| `known` | O valor foi identificado e registrado | Preenchimento esperado |
-| `unknown` | O valor não pode ser determinado | Preenchimento obrigatório quando não há como saber |
-| `not_applicable` | O controle não se aplica ao contexto | Uso restrito a casos inválidos |
-
-### 4.2 Nível 2 — Execução (OBRIGATÓRIO)
-
-| Estado | Significado | Uso |
-|---|---|---|
-| `performed` | O controle foi executado com sucesso | Resultado confiável |
-| `not_performed` | O controle não foi executado | Preenchimento obrigatório quando ausente |
-| `failed` | O controle falhou durante execução | Apenas quando houver falha técnica |
-
-### 4.3 Mapping simplificado
-
-| Estado anterior | Estado novo (Nível 1) | Estado novo (Nível 2) |
-|---|---|---|
-| `known` | `known` | — |
-| `unknown` | `unknown` | — |
-| `not_applicable` | `not_applicable` | — |
-| `not_performed` | `unknown` ou `not_applicable` | `not_performed` |
-| `not_measured` | `unknown` | `not_performed` |
-| `not_computed` | `unknown` | `not_performed` |
-| `abstained` | `unknown` | `not_performed` |
-| `failed` | `known` | `failed` |
-
-**Justificativa:** Dois níveis (disponibilidade + execução) reduzem a complexidade cognitiva sem perder rastreabilidade. O verificador offline deve validar que ao menos um estado de cada nível está presente.
+As cinco revisões desta entrega estão aplicadas ao ADR e às três peças da spec: REV-01 (execução), REV-02 (identificadores), REV-03 (roadmap), REV-04 (estados) e REV-05 (claims). A ADR permanece `PROPOSED` e não autoriza a Sprint 2A.1.
 
 ---
 
-## 5. Claims da interface — Revisão e alinhamento (REV-05)
+## 4. Estados de evidência (REV-04)
 
-### 5.1 Claims a serem eliminados ou substituídos
+Todo campo que expresse evidência usa exatamente um dos seis estados autorizados:
 
-A interface atual da vertical Jurídico contém os seguintes textos problemáticos:
+| Estado | Significado |
+|---|---|
+| `known` | A evidência ou o valor foi identificado e registrado. |
+| `unknown` | Não é possível determinar o valor a partir das evidências disponíveis. |
+| `not_applicable` | O controle não se aplica ao escopo registrado. |
+| `not_evaluated` | O controle aplicável ainda não foi avaliado. |
+| `abstained` | O anotador ou avaliador se absteve, com motivo registrado. |
+| `failed` | A avaliação ou o controle falhou, com motivo registrado. |
 
-| Localização | Texto atual | Problema |
-|---|---|---|
-| Título da aba | "Revisor humano pendente" | Confunde curadoria com revisão especializada |
-| Legenda de validação | "Acurácia estimada" | Inferência indevida de acurácia |
-| Indicador de estado | "Validação aprovada" | Confunde literalidade com validade semântica |
+`not_verified` é reservado exclusivamente para autenticidade de origem. `not_demonstrated` é reservado exclusivamente para o perfil de garantia por processo. Ambos são qualificadores específicos, não estados gerais de evidência. Valores ausentes não serão convertidos silenciosamente em classificações substantivas.
 
-### 5.2 Novos claims propostos
+---
 
-| Localização | Novo texto | Justificativa |
-|---|---|---|
-| Título da aba | "Decisão de curadoria" | Reflete a instância decisória correta |
-| Legenda de validação | "Literalidade verificada" | Não infere semântica nem acurácia |
-| Indicador de estado | "Propondo..." + `concordance` | Descrição factual do estado |
-| Aviso jurídico | "Não constitui aconselhamento jurídico" | Mantido conforme ADR-0001 |
+## 5. Claims da interface (REV-05)
 
-### 5.3 Alinhamento com taxonomia
+TSK-010 é prioridade **P1**, mas esta revisão é somente documental: nenhuma interface é modificada agora. Quando autorizada, a reconciliação dos textos deverá preservar o aviso de que a vertical Jurídico **não constitui aconselhamento jurídico** e observar:
 
-| Claim antigo | Estado do manifesto | Ação |
-|---|---|---|
-| "Acurácia estimada" | `not_measured` | Remover — não se pode estimar o que não foi medido |
-| "Revisor pendente" | `not_performed` (revisão especializada) | Substituir por "Revisão especializada: não aplicável" |
-| "Validação aprovada" | `performed` (literal) + `not_measured` (semântica) | Diferenciar: "Literalidade verificada; validade semântica não medida" |
+- Literalidade não comprova interpretação correta.
+- Concordância não comprova acurácia.
+- Propostas não equivalem automaticamente a obrigações reconciliadas.
+- Curadoria não equivale a revisão especializada.
+- Revisão especializada é opcional e não pode ser alegada quando não ocorreu.
+
+| Claim a evitar | Claim condicionado à evidência registrada |
+|---|---|
+| "Revisor humano pendente" | "Decisão de curadoria", quando houver decisão registrada; a revisão especializada permanece uma camada opcional separada. |
+| "Acurácia estimada" | Não exibir estimativa de acurácia sem avaliação semântica independente registrada como `known`. |
+| "Validação aprovada" | "Literalidade verificada" somente quando a evidência literal estiver `known`; isso não afirma validade semântica. |
+| Proposta apresentada como obrigação | Identificar a proposta e a decisão de curadoria ou reconciliação correspondente, quando existir. |
 
 ---
 
@@ -151,7 +125,7 @@ A arquitetura deve fortalecer a governança sem introduzir infraestrutura paga, 
 4. Separar dados materiais determinísticos de metadados voláteis de execução.
 5. Representar valores desconhecidos e controles não executados de forma explícita.
 6. Registrar cada anotador individualmente, sem exigir fornecedor específico.
-7. Avaliar o perfil de garantia da ADR-0001: pelo menos dois anotadores de famílias diferentes, registro de cegamento e pareceres usados pela curadoria; controles não demonstráveis resultam em `not_demonstrated`.
+7. Avaliar o perfil de garantia da ADR-0001: pelo menos dois anotadores de famílias diferentes, registro de cegamento e pareceres usados pela curadoria; controles não demonstráveis recebem o qualificador de perfil `not_demonstrated`.
 8. Registrar o backend semântico e qualquer fallback quando aplicáveis.
 9. Separar, no contrato e na interface de governança:
    - integridade da fonte;
@@ -196,25 +170,13 @@ A ADR-0002 especifica como esses fatos e limites serão registrados e verificado
 
 ## Integridade e autenticidade
 
-SHA-256 será usado para identificar e verificar bytes locais. Um hash isolado não comprova autoria, autenticidade da origem ou imutabilidade. Quando não houver evidência adicional de origem, o manifesto deverá registrar autenticidade como `not_verified`.
+SHA-256 será usado para identificar e verificar bytes locais. Um hash isolado não comprova autoria, autenticidade da origem ou imutabilidade. Quando não houver evidência adicional de origem, o manifesto deverá registrar o qualificador de autenticidade `not_verified`, separado do estado de evidência.
 
 Manifestos e logs locais também podem ser substituídos por quem controla o repositório. Eles fornecem rastreabilidade e detecção de alterações em relação à referência conhecida, não um registro externo imutável.
 
 ## Falhas e valores desconhecidos
 
-O contrato distingue dois níveis de estados:
-
-### Nível 1 — Disponibilidade
-- `known` — O valor foi identificado e registrado
-- `unknown` — O valor não pode ser determinado
-- `not_applicable` — O controle não se aplica ao contexto
-
-### Nível 2 — Execução
-- `performed` — O controle foi executado com sucesso
-- `not_performed` — O controle não foi executado
-- `failed` — O controle falhou durante execução
-
-Valores ausentes não serão convertidos silenciosamente em classificações substantivas. Falhas de hash, schema, referência ou arquivo serão explícitas no verificador.
+O contrato usa os seis estados de evidência definidos na seção REV-04. `not_verified` permanece restrito à autenticidade de origem, e `not_demonstrated` permanece restrito ao perfil de garantia. Valores ausentes não serão convertidos silenciosamente em classificações substantivas. Falhas de hash, schema, referência ou arquivo serão explícitas no verificador.
 
 ## Segurança e privacidade
 

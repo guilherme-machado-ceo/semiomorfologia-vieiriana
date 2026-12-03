@@ -7,6 +7,7 @@
 - Separar integridade, literalidade, estrutura, concordância, semântica e curadoria.
 - Permanecer independente de fornecedores.
 - Não exigir banco, serviço, GPU ou dependência nova.
+- Executar engenharia em contexto remote-first autorizado, mantendo o produto offline-first e sem processamento pesado no notebook do fundador.
 
 ## Arquitetura proposta
 
@@ -27,7 +28,7 @@ scripts existentes
       verification-report.json
 ```
 
-Os adaptadores leem os contratos atuais e produzem uma representação comum. Os geradores existentes continuam responsáveis pelos artefatos das verticais.
+Os adaptadores e o verificador são componentes locais e offline-first do produto. Desenvolvimento, revisão documental e CI podem executar remotamente como contexto de engenharia; esse contexto não altera os hashes materiais nem se torna uma dependência do produto.
 
 ## Componentes
 
@@ -39,7 +40,7 @@ Responsabilidades:
 - validar campos obrigatórios;
 - separar material e execução;
 - produzir representação canônica;
-- calcular `material_sha256`;
+- calcular `material_sha256`, `provenance_sha256` e `manifest_id`;
 - gravar sidecar.
 
 Não executa rede e não conhece a lógica científica de G, S ou C.
@@ -90,38 +91,43 @@ Extrai:
 - ausência atual de matching;
 - avisos e limitações jurídicas.
 
-Enquanto não houver matching jurídico, registra `concordance.status = not_computed`.
+Enquanto não houver matching jurídico, registra `concordance.evidence_status = not_evaluated` e uma razão.
 
 ## Schema `audit-manifest/v1`
 
 ```json
 {
   "schema_version": "audit-manifest/v1",
-  "manifest_id": "sha256:...",
-  "material_sha256": "sha256:...",
+  "manifest_id": "sha256:<envelope-hash>",
+  "material_sha256": "sha256:<material-hash>",
+  "provenance_sha256": "sha256:<provenance-hash>",
+  "provenance": {
+    "sources": [],
+    "manuals": [],
+    "annotation_origins": [],
+    "transformations": []
+  },
   "material": {
     "project": "PANVIEIRA",
     "vertical": "humanidades|juridico",
     "process_profile": {
       "profile_id": "panvieira-process/v1",
-      "status": "demonstrated|not_demonstrated",
+      "guarantee_status": "demonstrated|not_demonstrated",
       "checks": []
     },
-    "sources": [],
     "annotation_runs": [],
-    "manuals": [],
     "validators": [],
     "results": [],
     "outputs": [],
     "assessments": {
-      "source_integrity": {},
-      "literal_validity": {},
-      "structural_validity": {},
-      "semantic_validity": {},
-      "concordance": {}
+      "source_integrity": { "evidence_status": "known" },
+      "literal_validity": { "evidence_status": "not_evaluated" },
+      "structural_validity": { "evidence_status": "not_evaluated" },
+      "semantic_validity": { "evidence_status": "not_evaluated" },
+      "concordance": { "evidence_status": "not_evaluated" }
     },
     "curation": {
-      "status": "...",
+      "evidence_status": "not_evaluated",
       "decisions": [],
       "consulted_opinions": []
     },
@@ -130,7 +136,7 @@ Enquanto não houver matching jurídico, registra `concordance.status = not_comp
     "extensions": {}
   },
   "execution": {
-    "run_id": "...",
+    "run_id": "<opaque-individual-run-id>",
     "started_at": "...",
     "finished_at": "...",
     "code": {
@@ -146,45 +152,42 @@ Enquanto não houver matching jurídico, registra `concordance.status = not_comp
 }
 ```
 
-## Separação entre material e execução
+## Identificadores, conteúdo e proveniência
 
-`material` contém fatos derivados das entradas e decisões versionadas. `execution` pode conter horários, duração, plataforma e runtime.
+| Campo | Semântica e derivação | Inclui | Exclui |
+|---|---|---|---|
+| `material_sha256` | `sha256:` seguido do SHA-256 da serialização canônica de `material`. | `project`, `vertical`, `process_profile`, anotações, validadores, resultados, saídas, avaliações, curadoria, revisões especializadas, limitações e extensões versionadas. | `material_sha256`, `provenance_sha256`, `manifest_id`, todo `execution`, bytes de artefatos externos e valores voláteis. |
+| `provenance_sha256` | `sha256:` seguido do SHA-256 da serialização canônica de `provenance`. | Identidades e referências de fontes, hashes de bytes processados, manuais, origens de anotação e transformações versionadas. | Os três identificadores, todo `execution`, credenciais, horários de execução e qualquer valor volátil. |
+| `run_id` | Identificador opaco único de uma execução individual, gerado no início da execução. | Apenas `execution.run_id`. | Não integra hashes determinísticos e não é usado para deduplicação ou igualdade de conteúdo. |
+| `manifest_id` | `sha256:` seguido do SHA-256 do envelope canônico `{schema_version, material_sha256, provenance_sha256}`. | Somente a versão do schema e os dois hashes determinísticos. | O próprio `manifest_id`, `run_id`, `material`, `provenance` e todo `execution`; não é SHA de commit. |
 
-`material_sha256` é calculado apenas sobre `material`. O identificador recomendado para comparação de conteúdo é `material_sha256`, não um `run_id` volátil.
+A separação evita autorreferência: nenhum hash inclui seu próprio campo e `manifest_id` inclui somente hashes já calculados. Os hashes de arquivos referenciados cobrem os bytes brutos desses arquivos, não a sua representação JSON.
 
 ## Canonicalização
 
-A representação canônica usa:
+A serialização canônica de `material`, `provenance` e do envelope de `manifest_id` usa JSON UTF-8 sem BOM, chaves ordenadas recursivamente, separadores fixos `,` e `:`, e exatamente um newline final (`\n`). Ela rejeita NaN e Infinity. Metadados voláteis em `execution`, inclusive `run_id`, horários, commit, estado do worktree, plataforma, Python e dependências, não participam dos hashes determinísticos.
 
-- JSON UTF-8;
-- chaves ordenadas;
-- separadores fixos;
-- rejeição de NaN e Infinity;
-- regra explícita de nova linha final.
+## Estados de evidência
 
-Os hashes dos artefatos referenciados são calculados sobre seus bytes brutos. O canonicalizador não normaliza silenciosamente o conteúdo das fontes.
+Cada campo de evidência usa `evidence_status` com exatamente um destes valores:
 
-## Valores desconhecidos
+- `known`;
+- `unknown`;
+- `not_applicable`;
+- `not_evaluated`;
+- `abstained`;
+- `failed`.
+
+`not_verified` é um qualificador exclusivo de `origin_authenticity`. `not_demonstrated` é um qualificador exclusivo de `process_profile.guarantee_status`. Nenhum dos dois é valor de `evidence_status`.
 
 Valores desconhecidos não são representados por string vazia ou por classificação substantiva padrão.
 
 ```json
 {
-  "status": "unknown",
+  "evidence_status": "unknown",
   "reason": "provider revision was not recorded"
 }
 ```
-
-Estados comuns:
-
-- `known`;
-- `unknown`;
-- `not_applicable`;
-- `not_performed`;
-- `not_measured`;
-- `not_computed`;
-- `abstained`;
-- `failed`.
 
 ## Modelos e anotadores
 
@@ -204,7 +207,7 @@ Cada entrada pode conter:
 - `backend`;
 - `limitations`.
 
-Nenhum fornecedor é obrigatório. O schema aceita quantidades variáveis para permanecer reutilizável, mas o validador do perfil `panvieira-process/v1` exige pelo menos dois anotadores de famílias diferentes e registro do cegamento. Se esses controles não forem demonstráveis, o perfil recebe `not_demonstrated`; o manifesto continua descritivo, mas não comprova a garantia da ADR-0001.
+Nenhum fornecedor é obrigatório. O schema aceita quantidades variáveis para permanecer reutilizável, mas o validador do perfil `panvieira-process/v1` exige pelo menos dois anotadores de famílias diferentes e registro do cegamento. Se esses controles não forem demonstráveis, `process_profile.guarantee_status` recebe `not_demonstrated`; esse qualificador não é um estado de evidência e o manifesto continua descritivo, sem comprovar a garantia da ADR-0001.
 
 ## Backend semântico
 
@@ -277,7 +280,7 @@ O contrato distingue:
 - `integrity`: correspondência entre bytes e hash;
 - `origin_authenticity`: existência de evidência de que a fonte veio da origem declarada.
 
-No MVP, autenticidade pode ser `not_verified`. Assinatura digital e timestamp externo ficam fora do escopo inicial.
+No MVP, `origin_authenticity` pode receber o qualificador `not_verified`, separado de `evidence_status`. Assinatura digital e timestamp externo ficam fora do escopo inicial.
 
 ## Segurança e prompt injection
 
@@ -347,8 +350,9 @@ Classificações previstas:
 
 ## Estratégia de testes
 
-- canonicalização e hash;
+- canonicalização, os três hashes determinísticos e a ausência de autorreferência;
 - adulteração de fonte e saída;
+- mudança apenas de `execution`, inclusive `run_id`, sem mudança dos hashes determinísticos;
 - manifesto inválido;
 - path traversal;
 - múltiplos anotadores;

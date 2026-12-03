@@ -9,6 +9,8 @@ Classificação:
 - **MVP:** necessário para a primeira versão do contrato.
 - **FUTURO:** previsto pelo contrato, mas fora da primeira implementação.
 
+A engenharia é remote-first: desenvolvimento, revisão e CI podem ocorrer no ambiente remoto autorizado. O produto permanece offline-first: gerar, verificar e exportar manifestos não depende de rede, fornecedor ou infraestrutura remota. Como política operacional vigente, processamento pesado não será executado no notebook do fundador.
+
 ## REQ-001 — Proveniência documental [MVP]
 
 WHEN uma fonte for usada por uma execução
@@ -47,7 +49,7 @@ WHEN o perfil de garantia por processo do PANVIEIRA for avaliado
 THE SYSTEM SHALL exigir pelo menos dois anotadores de famílias diferentes e registrar, para cada rodada, se a anotação foi cega e qual evidência sustenta essa declaração.
 
 IF quantidade, diversidade de famílias ou cegamento não puderem ser demonstrados
-THEN THE SYSTEM SHALL registrar a garantia do processo como `not_demonstrated`, sem tratar o manifesto como comprovação da ADR-0001.
+THEN THE SYSTEM SHALL registrar o qualificador de perfil `not_demonstrated`, separado dos estados de evidência, sem tratar o manifesto como comprovação da ADR-0001.
 
 ## REQ-004 — Versionamento de prompts e manuais [MVP]
 
@@ -60,16 +62,25 @@ THEN THE SYSTEM SHALL registrar seu hash e a razão da restrição.
 WHEN apenas um critério resumido estiver disponível
 THE SYSTEM SHALL identificá-lo como resumo, não como prompt reproduzível.
 
-## REQ-005 — Manifesto de execução [MVP]
+## REQ-005 — Manifesto de execução e identificadores [MVP]
 
 WHEN um gerador produzir ou verificar um artefato
 THE SYSTEM SHALL poder produzir um sidecar compatível com `audit-manifest/v1`.
 
-THE SYSTEM SHALL separar material determinístico de metadados voláteis.
+THE SYSTEM SHALL separar material e proveniência determinísticos de metadados voláteis de execução.
 
-THE SYSTEM SHALL registrar commit, estado limpo ou sujo do worktree, versão do Python e identificação das dependências quando conhecidos.
+THE SYSTEM SHALL registrar quatro identificadores com semânticas distintas:
 
-THE SYSTEM SHALL representar campos desconhecidos explicitamente.
+- `material_sha256`: SHA-256 do conteúdo material determinístico canonizado;
+- `provenance_sha256`: SHA-256 da proveniência determinística canonizada;
+- `run_id`: identificador individual e opaco de uma execução, sem função de igualdade de conteúdo;
+- `manifest_id`: SHA-256 do envelope canônico composto por `schema_version`, `material_sha256` e `provenance_sha256`.
+
+THE SYSTEM SHALL registrar commit, estado limpo ou sujo do worktree, versão do Python e identificação das dependências em `execution`, fora dos hashes determinísticos.
+
+THE SYSTEM SHALL representar campos desconhecidos explicitamente e não poderá derivar `manifest_id` de um SHA de commit.
+
+A definição de canonicalização, campos incluídos, campos excluídos e ausência de autorreferência é normativa no design.
 
 ## REQ-006 — Rastreabilidade de resultados [MVP]
 
@@ -89,7 +100,7 @@ THE SYSTEM SHALL registrar nome e versão do validador, resultado, contagens de 
 THE SYSTEM SHALL NOT interpretar aprovação literal como validade semântica.
 
 IF a vertical não possuir validação literal
-THEN THE SYSTEM SHALL registrar `not_applicable` ou `not_performed`.
+THEN THE SYSTEM SHALL registrar `not_applicable` ou `not_evaluated`, com razão.
 
 ## REQ-008 — Validação estrutural [MVP]
 
@@ -106,7 +117,7 @@ THE SYSTEM SHALL registrar os validadores específicos da vertical.
 THE SYSTEM SHALL manter avaliação semântica separada de literalidade, estrutura e concordância.
 
 WHEN nenhuma referência independente tiver sido aplicada
-THE SYSTEM SHALL registrar `semantic_validity: not_measured`.
+THE SYSTEM SHALL registrar `semantic_validity.evidence_status: not_evaluated` e a razão.
 
 WHEN uma avaliação futura for executada
 THE SYSTEM SHALL registrar conjunto de referência, versão, métricas, escopo, limitações e independência em relação ao desenvolvimento.
@@ -124,7 +135,7 @@ WHEN houver algoritmo de correspondência
 THE SYSTEM SHALL registrar versão, limiares, método, scores e estados de concordância ou divergência.
 
 WHEN não houver correspondência calculada
-THE SYSTEM SHALL registrar `not_computed`.
+THE SYSTEM SHALL registrar `concordance.evidence_status: not_evaluated` e a razão.
 
 Matching jurídico novo é FUTURO; seu estado uniforme é MVP.
 
@@ -146,12 +157,16 @@ THE SYSTEM SHALL registrar especialista ou papel, escopo, conclusão, evidência
 
 THE SYSTEM SHALL NOT afirmar revisão especializada quando ela não ocorreu.
 
+WHEN a interface exibir evidências, THE SYSTEM SHALL derivar seus claims do estado registrado e não inferir interpretação correta, acurácia, obrigação reconciliada ou revisão especializada.
+
 ## REQ-012 — Abstenção e incerteza [MVP]
 
 WHEN um anotador se abstiver, falhar ou não responder
 THE SYSTEM SHALL registrar estado e motivo distintos.
 
-THE SYSTEM SHALL distinguir `unknown`, `not_applicable`, `not_measured`, `not_computed`, `abstained` e `failed`.
+THE SYSTEM SHALL distinguir os seis estados de evidência `known`, `unknown`, `not_applicable`, `not_evaluated`, `abstained` e `failed`.
+
+`not_verified` é reservado à autenticidade de origem e `not_demonstrated` ao perfil de garantia por processo.
 
 THE SYSTEM SHALL NOT substituir silenciosamente valor desconhecido por valor substantivo.
 
@@ -223,8 +238,10 @@ THE SYSTEM SHALL aceitar artefatos offline produzidos por qualquer anotador comp
 
 ### NFR-001 — Determinismo
 
-WHEN as entradas materiais forem idênticas
-THE SYSTEM SHALL produzir a mesma representação canônica e o mesmo hash material.
+WHEN as entradas materiais e de proveniência forem idênticas
+THE SYSTEM SHALL produzir as mesmas representações canônicas, `material_sha256`, `provenance_sha256` e `manifest_id`.
+
+Mudanças restritas a `execution`, inclusive `run_id`, horários, commit, worktree, plataforma, Python ou dependências, SHALL NOT alterar esses três hashes determinísticos.
 
 ### NFR-002 — Compatibilidade
 
@@ -245,3 +262,7 @@ O verificador SHALL operar sem `eval`, execução dinâmica ou comandos derivado
 ### NFR-006 — Fronteira científica
 
 A implementação SHALL NOT alterar algoritmos científicos, G, S, C ou limiares matemáticos.
+
+### NFR-007 — Contextos de execução
+
+A engenharia SHALL ser remote-first no ambiente autorizado. O produto SHALL ser offline-first e não depender de execução remota. Processamento pesado SHALL NOT ser executado no notebook do fundador.
