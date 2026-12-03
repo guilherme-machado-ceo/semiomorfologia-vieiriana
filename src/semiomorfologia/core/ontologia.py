@@ -64,6 +64,59 @@ class Morfema:
         return self.id == other.id
 
 
+def _validar_contagem(valor: object, mensagem: str) -> int:
+    """Valida uma contagem inteira não negativa sem coerção implícita."""
+    if isinstance(valor, bool):
+        raise ValueError(mensagem)
+    if not isinstance(valor, int):
+        raise ValueError(mensagem)
+    if valor < 0:
+        raise ValueError(mensagem)
+    return valor
+
+
+@dataclass(frozen=True)
+class CoberturaEvidencia:
+    """Cobertura de descritores conhecidos usada como evidência de uma analogia.
+
+    ``n_comparaveis`` conta descritores conhecidos nos dois morfemas;
+    ``n_universo`` conta o universo pertinente observado; e
+    ``n_correspondencias`` registra equivalências discretas quando aplicável.
+    """
+    n_comparaveis: int
+    n_universo: int
+    n_correspondencias: Optional[int] = None
+
+    def __post_init__(self) -> None:
+        n_comparaveis = _validar_contagem(
+            self.n_comparaveis,
+            "n_comparaveis deve ser inteiro >= 0",
+        )
+        n_universo = _validar_contagem(
+            self.n_universo,
+            "n_universo deve ser inteiro >= 0",
+        )
+        if n_comparaveis > n_universo:
+            raise ValueError("n_comparaveis não pode exceder n_universo")
+
+        if self.n_correspondencias is None:
+            return
+
+        n_correspondencias = _validar_contagem(
+            self.n_correspondencias,
+            "n_correspondencias deve estar entre 0 e n_comparaveis",
+        )
+        if n_correspondencias > n_comparaveis:
+            raise ValueError("n_correspondencias deve estar entre 0 e n_comparaveis")
+
+    @property
+    def cobertura(self) -> Optional[float]:
+        """Retorna a razão de descritores comparáveis ou ``None`` para universo vazio."""
+        if self.n_universo == 0:
+            return None
+        return self.n_comparaveis / self.n_universo
+
+
 @dataclass
 class Sintagma:
     """
@@ -124,10 +177,11 @@ class Analogia:
     forca: float  # 0.0 a 1.0
     mapeamento: Dict[str, str] = field(default_factory=dict)
     aplicacao_industrial: Optional[str] = None
+    cobertura_evidencia: Optional[CoberturaEvidencia] = None
 
     def serializar(self) -> Dict[str, Any]:
         """Serializa para dicionário JSON-friendly."""
-        return {
+        serializado = {
             "fonte_id": self.fonte.id,
             "alvo_id": self.alvo.id,
             "tipo": self.tipo.value,
@@ -135,6 +189,14 @@ class Analogia:
             "mapeamento": self.mapeamento,
             "aplicacao": self.aplicacao_industrial,
         }
+        if self.cobertura_evidencia is not None:
+            serializado["cobertura_evidencia"] = {
+                "n_correspondencias": self.cobertura_evidencia.n_correspondencias,
+                "n_comparaveis": self.cobertura_evidencia.n_comparaveis,
+                "n_universo": self.cobertura_evidencia.n_universo,
+                "cobertura": self.cobertura_evidencia.cobertura,
+            }
+        return serializado
 
     def __repr__(self) -> str:
         return (

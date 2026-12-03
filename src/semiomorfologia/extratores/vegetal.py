@@ -2,7 +2,7 @@
 ExtratorVegetal: Algoritmo na natureza vegetal.
 Prescruta analogias (heurística, funcional, homológica) em plantas.
 """
-from typing import List, Dict
+from typing import List
 
 from semiomorfologia.core.ontologia import Morfema, Analogia, TipoAnalogia, DominioNatural
 from semiomorfologia.extratores.base import ExtratorAnalogias
@@ -95,10 +95,7 @@ class ExtratorVegetal(ExtratorAnalogias):
         ]
 
     def _funcao_fisiologica_equivalente(self, m1: Morfema, m2: Morfema) -> bool:
-        return m1.descritores.get("processo") == m2.descritores.get("processo")
+        return self._descritores_equivalentes(m1, m2, "processo")
 
     def _homologia_evolutiva(self, m1: Morfema, m2: Morfema) -> bool:
-        return (
-            m1.descritores.get("familia") == m2.descritores.get("familia")
-            and m1.id != m2.id
-        )
+        return self._descritores_equivalentes(m1, m2, "familia") and m1.id != m2.id

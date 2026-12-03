@@ -3,7 +3,7 @@ ExtratorHumano: Algoritmo na natureza humana.
 Prescruta analogias (heurística, funcional, homológica) na humanidade 
 (fisiologia/biologia) e nas línguas naturais (morfologia).
 """
-from typing import List, Dict
+from typing import List
 
 from semiomorfologia.core.ontologia import Morfema, Analogia, TipoAnalogia, DominioNatural
 from semiomorfologia.extratores.base import ExtratorAnalogias
@@ -101,16 +101,15 @@ class ExtratorHumano(ExtratorAnalogias):
         return (
             m1.descritores.get("tipo") == "biologico"
             and m2.descritores.get("tipo") == "linguistico"
-            and m1.descritores.get("estrutura_profunda")
-            == m2.descritores.get("estrutura_profunda")
+            and self._descritores_equivalentes(m1, m2, "estrutura_profunda")
         )
 
     def _funcao_cognitiva_equivalente(self, m1: Morfema, m2: Morfema) -> bool:
-        return m1.descritores.get("funcao_cognitiva") == m2.descritores.get("funcao_cognitiva")
+        return self._descritores_equivalentes(m1, m2, "funcao_cognitiva")
 
     def _homologia_desenvolvimental(self, m1: Morfema, m2: Morfema) -> bool:
         return (
-            m1.descritores.get("via") == m2.descritores.get("via")
+            self._descritores_equivalentes(m1, m2, "via")
             and m1.descritores.get("tipo") == "biologico"
             and m2.descritores.get("tipo") == "biologico"
         )
