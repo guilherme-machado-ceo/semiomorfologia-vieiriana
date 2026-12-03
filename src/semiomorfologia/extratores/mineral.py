@@ -2,12 +2,42 @@
 ExtratorMineral: Algoritmo na natureza mineral.
 Prescruta analogias (heurística, funcional, homológica) em pedras, minérios e terras raras.
 """
+from dataclasses import dataclass
 from numbers import Real
 from typing import Dict, List, Optional, Tuple
+
 import numpy as np
 
-from semiomorfologia.core.ontologia import Morfema, Analogia, TipoAnalogia, DominioNatural
+from semiomorfologia.core.ontologia import (
+    Analogia,
+    CoberturaEvidencia,
+    DominioNatural,
+    Morfema,
+    TipoAnalogia,
+)
 from semiomorfologia.extratores.base import ExtratorAnalogias
+
+
+@dataclass(frozen=True)
+class _ComparacaoDescritoresFuncionais:
+    """Dados determinísticos compartilhados pela força e pela cobertura funcional."""
+    n_comparaveis: int
+    n_universo: int
+    n_correspondencias: int
+
+    @property
+    def cobertura_evidencia(self) -> CoberturaEvidencia:
+        return CoberturaEvidencia(
+            n_comparaveis=self.n_comparaveis,
+            n_universo=self.n_universo,
+            n_correspondencias=self.n_correspondencias,
+        )
+
+    @property
+    def jaccard(self) -> float:
+        if self.n_comparaveis == 0:
+            return 0.0
+        return self.n_correspondencias / (2 * self.n_comparaveis - self.n_correspondencias)
 
 
 class ExtratorMineral(ExtratorAnalogias):
@@ -57,7 +87,8 @@ class ExtratorMineral(ExtratorAnalogias):
         analogias: List[Analogia] = []
         for i, m1 in enumerate(corpus):
             for m2 in corpus[i + 1 :]:
-                if self._funcao_equivalente(m1, m2):
+                comparacao = self._comparacao_descritores_funcionais(m1, m2)
+                if self._funcao_equivalente(m1, m2) and comparacao.n_comparaveis > 0:
                     analogias.append(
                         Analogia(
                             fonte=m1,
@@ -66,6 +97,7 @@ class ExtratorMineral(ExtratorAnalogias):
                             forca=self._calcular_similaridade_funcional(m1, m2),
                             mapeamento=self._mapear_funcoes(m1, m2),
                             aplicacao_industrial=self._inferir_aplicacao(m1, m2, "funcional"),
+                            cobertura_evidencia=comparacao.cobertura_evidencia,
                         )
                     )
         return analogias
@@ -159,16 +191,41 @@ class ExtratorMineral(ExtratorAnalogias):
         correlacao_absoluta = abs(corr) if corr is not None else 1.0
         return 0.6 + 0.35 * (1.0 - min(correlacao_absoluta, 1.0))
 
-    def _calcular_similaridade_funcional(self, m1: Morfema, m2: Morfema) -> float:
-        chaves_comparaveis = sorted(
+    def _comparacao_descritores_funcionais(
+        self, m1: Morfema, m2: Morfema
+    ) -> _ComparacaoDescritoresFuncionais:
+        """Calcula o universo observado e os descritores válidos da função mineral.
+
+        Sem esquema fixo no extrator, o universo é a união das chaves observadas,
+        incluindo chaves cujo valor é ``None``. Um descritor só é comparável
+        quando a mesma chave possui valores conhecidos nos dois morfemas.
+        """
+        chaves_universo = set(m1.descritores) | set(m2.descritores)
+        chaves_comparaveis = tuple(
             chave
-            for chave in set(m1.descritores) & set(m2.descritores)
-            if m1.descritores[chave] is not None and m2.descritores[chave] is not None
+            for chave in sorted(chaves_universo)
+            if (
+                chave in m1.descritores
+                and chave in m2.descritores
+                and m1.descritores[chave] is not None
+                and m2.descritores[chave] is not None
+            )
         )
-        descritores1 = {str((chave, m1.descritores[chave])) for chave in chaves_comparaveis}
-        descritores2 = {str((chave, m2.descritores[chave])) for chave in chaves_comparaveis}
-        j = self._jaccard(descritores1, descritores2)
-        return 0.7 + 0.28 * j
+        n_correspondencias = int(
+            sum(
+                self._descritores_equivalentes(m1, m2, chave)
+                for chave in chaves_comparaveis
+            )
+        )
+        return _ComparacaoDescritoresFuncionais(
+            n_comparaveis=len(chaves_comparaveis),
+            n_universo=len(chaves_universo),
+            n_correspondencias=n_correspondencias,
+        )
+
+    def _calcular_similaridade_funcional(self, m1: Morfema, m2: Morfema) -> float:
+        comparacao = self._comparacao_descritores_funcionais(m1, m2)
+        return 0.7 + 0.28 * comparacao.jaccard
 
     def _calcular_proximidade_estrutural(self, m1: Morfema, m2: Morfema) -> float:
         j = self._jaccard(set(m1.propriedades), set(m2.propriedades))

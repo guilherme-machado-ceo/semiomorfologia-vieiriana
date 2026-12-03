@@ -361,7 +361,7 @@ class TestR02DescritoresAusentes:
         assert len(humano[TipoAnalogia.HOMOLOGICA]) == 0
 
     def test_similaridade_funcional_exclui_descritores_desconhecidos_do_calculo(self) -> None:
-        """A força pública permanece escalar; o contrato não comporta metadados de cobertura."""
+        """A força escalar mantém a fórmula; a cobertura é exposta separadamente."""
         extrator = ExtratorMineral()
         descritores_poucos_a = {"funcao": "isolamento", **{f"p{i}": None for i in range(9)}}
         descritores_poucos_b = {"funcao": "isolamento"}
