@@ -1,72 +1,455 @@
+"""Backends semânticos explícitos, offline e com identidade vetorial."""
+from __future__ import annotations
+
+from collections import OrderedDict
+from dataclasses import dataclass, field
 import hashlib
+import inspect
+import math
+from numbers import Real
+from pathlib import Path
 import re
+from typing import Any, List, Mapping, Optional, Tuple
+
 import numpy as np
-from typing import List, Optional
-from .metricas import cosseno
+
 
 DIM_HASH = 512
+LIMITE_CACHE_PADRAO = 256
+TOLERANCIA_COSSENO = 1e-9
+MENSAGEM_SEM_TOKENS = "texto sem tokens válidos"
+
+
+class BackendIndisponivel(RuntimeError):
+    """Indica que o backend denso explicitamente solicitado não pode operar."""
+
+    def __init__(self, motivo: str) -> None:
+        self.motivo = motivo
+        super().__init__(f"Backend denso indisponível: {motivo}")
+
+
+class _ComparacaoNaoAplicavel(ValueError):
+    """A identidade ou a norma impede uma comparação matemática válida."""
+
+
+class _ValoresInvalidos(ValueError):
+    """Valores não finitos ou resultados fora da faixa esperada."""
+
+
+def _congelar(valor: Any) -> Any:
+    """Converte parâmetros de identidade em uma representação imutável."""
+    if isinstance(valor, Mapping):
+        return tuple((str(chave), _congelar(item)) for chave, item in sorted(valor.items()))
+    if isinstance(valor, (list, tuple)):
+        return tuple(_congelar(item) for item in valor)
+    if isinstance(valor, set):
+        return tuple(sorted((_congelar(item) for item in valor), key=repr))
+    if isinstance(valor, (str, int, float, bool, type(None))):
+        return valor
+    raise TypeError(f"Parâmetro de espaço não é canônico: {type(valor).__name__}")
+
+
+def _descongelar(valor: Any) -> Any:
+    if isinstance(valor, tuple):
+        if all(isinstance(item, tuple) and len(item) == 2 for item in valor):
+            return {chave: _descongelar(item) for chave, item in valor}
+        return [_descongelar(item) for item in valor]
+    return valor
+
+
+def _sha256_arquivo(caminho: Path) -> str:
+    digest = hashlib.sha256()
+    with caminho.open("rb") as arquivo:
+        for bloco in iter(lambda: arquivo.read(131072), b""):
+            digest.update(bloco)
+    return digest.hexdigest()
+
+
+def fingerprint_artefato_local(diretorio: Path) -> str:
+    """Gera SHA-256 determinístico do conteúdo relativo de um artefato local."""
+    digest = hashlib.sha256()
+    for caminho in sorted(diretorio.rglob("*"), key=lambda item: item.as_posix()):
+        if caminho.is_symlink():
+            raise ValueError("artefato local não pode conter links simbólicos")
+        if not caminho.is_file():
+            continue
+        relativo = caminho.relative_to(diretorio).as_posix()
+        digest.update(relativo.encode("utf-8"))
+        digest.update(b"\0")
+        digest.update(_sha256_arquivo(caminho).encode("ascii"))
+        digest.update(b"\n")
+    return f"sha256:{digest.hexdigest()}"
+
+
+@dataclass(frozen=True)
+class EspacoVetorial:
+    """Identidade material e de representação de vetores comparáveis."""
+
+    type: str
+    modalidade: str
+    model_id: Optional[str]
+    revision: Optional[str]
+    artefato_fingerprint: Optional[str]
+    dim: int
+    normalizacao: str
+    tokenizador: str
+    hash: Optional[str]
+    versao_representacao: str
+    parametros: Any = field(default_factory=tuple)
+
+    def __post_init__(self) -> None:
+        if isinstance(self.dim, bool) or not isinstance(self.dim, int) or self.dim <= 0:
+            raise ValueError("dim deve ser um inteiro positivo")
+        object.__setattr__(self, "parametros", _congelar(self.parametros))
+
+
+@dataclass(frozen=True)
+class VetorIdentificado:
+    """Vetor acompanhado da identidade declarada por seu produtor."""
+
+    valores: Tuple[float, ...]
+    espaco: EspacoVetorial
+
+    def __post_init__(self) -> None:
+        object.__setattr__(self, "valores", tuple(self.valores))
+
+
+@dataclass(frozen=True)
+class ResultadoSimilaridade:
+    """Resultado epistemológico plano de uma tentativa de comparação."""
+
+    valor: Optional[float]
+    estado: str
+    motivo: Optional[str]
+    espaco_esquerdo: Optional[EspacoVetorial]
+    espaco_direito: Optional[EspacoVetorial]
+
+
+def _tokens(texto: str) -> List[str]:
+    return re.findall(r"\w+", texto.lower())
 
 
 def _saco_de_palavras(texto: str, dim: int = DIM_HASH) -> Optional[List[float]]:
-    """Vetor de contagem de tokens por hashing estável (md5), normalizado."""
-    tokens = re.findall(r"\w+", texto.lower())
+    """Feature hashing MD5 estável, não uma função criptográfica de segurança."""
+    tokens = _tokens(texto)
     if not tokens:
         return None
-    v = np.zeros(dim)
-    for t in tokens:
-        v[int(hashlib.md5(t.encode("utf-8")).hexdigest(), 16) % dim] += 1.0
-    n = np.linalg.norm(v)
-    return (v / n).tolist() if n > 0 else None
+    vetor = [0.0] * dim
+    for token in tokens:
+        indice = int(hashlib.md5(token.encode("utf-8")).hexdigest(), 16) % dim
+        vetor[indice] += 1.0
+    return list(_normalizar_l2(vetor))
+
+
+def _normalizar_l2(valores: Any) -> Tuple[float, ...]:
+    normalizados = []
+    for valor in valores:
+        if isinstance(valor, (bool, np.bool_)) or not isinstance(valor, Real):
+            raise ValueError("componente vetorial não é real finito")
+        valor_float = float(valor)
+        if not math.isfinite(valor_float):
+            raise ValueError("componente vetorial não é real finito")
+        normalizados.append(valor_float)
+    escala = max((abs(valor) for valor in normalizados), default=0.0)
+    if escala == 0.0:
+        raise ValueError("vetor de norma zero")
+    escalados = tuple(valor / escala for valor in normalizados)
+    norma = math.sqrt(math.fsum(valor * valor for valor in escalados))
+    if not math.isfinite(norma) or norma == 0.0:
+        raise ValueError("norma vetorial não finita")
+    return tuple(valor / norma for valor in escalados)
+
 
 class MotorSemantico:
-    def __init__(self, modelo: str = "paraphrase-multilingual-MiniLM-L12-v2"):
+    """Motor semântico com backend imutável durante sua vida útil.
+
+    O padrão ``hash_bow`` usa feature hashing lexical local. O backend
+    ``embedding_denso`` é estritamente opt-in e aceita apenas um artefato
+    local completo; ele nunca faz fallback para o modo lexical.
+    """
+
+    def __init__(
+        self,
+        modelo: Optional[str] = None,
+        *,
+        backend: str = "hash_bow",
+        revision: Optional[str] = None,
+        cache_limit: int = LIMITE_CACHE_PADRAO,
+    ) -> None:
+        if isinstance(cache_limit, bool) or not isinstance(cache_limit, int) or cache_limit <= 0:
+            raise ValueError("cache_limit deve ser um inteiro positivo")
+        if backend not in {"hash_bow", "embedding_denso"}:
+            raise ValueError(f"backend desconhecido: {backend}")
+
+        self.backend = backend
         self.modelo_nome = modelo
         self.modelo = None
-        self._vetores_cache = {}
         self._nivel = 0
-        self._tentar_carregar()
+        self._cache_limit = cache_limit
+        self._vetores_cache: OrderedDict[Tuple[EspacoVetorial, str], Tuple[float, ...]] = (
+            OrderedDict()
+        )
+        self._espaco = self._criar_espaco_hash() if backend == "hash_bow" else self._carregar_denso(
+            modelo, revision
+        )
 
-    def _tentar_carregar(self):
+    @staticmethod
+    def _criar_espaco_hash() -> EspacoVetorial:
+        return EspacoVetorial(
+            type="semantico",
+            modalidade="lexical_hash",
+            model_id=None,
+            revision=None,
+            artefato_fingerprint=None,
+            dim=DIM_HASH,
+            normalizacao="l2",
+            tokenizador="regex_unicode_w",
+            hash="md5",
+            versao_representacao="hash_bow/v1",
+            parametros={"dim": DIM_HASH, "colisoes": "buckets_md5_modulo"},
+        )
+
+    def _carregar_denso(
+        self, modelo: Optional[str], revision: Optional[str]
+    ) -> EspacoVetorial:
+        if not modelo:
+            raise BackendIndisponivel("modelo_local_ausente")
+        diretorio = Path(modelo)
+        componentes_necessarios = (diretorio / "modules.json", diretorio / "config.json")
+        if not diretorio.is_dir() or not all(componente.is_file() for componente in componentes_necessarios):
+            raise BackendIndisponivel("modelo_local_ausente")
+
         try:
             from sentence_transformers import SentenceTransformer
-            self.modelo = SentenceTransformer(self.modelo_nome)
-            self._nivel = 3
-        except Exception:
-            self._nivel = 0
+        except ImportError as erro:
+            raise BackendIndisponivel("pacote_ausente") from erro
 
-    def vetorizar(self, texto: str) -> Optional[List[float]]:
-        if texto in self._vetores_cache:
-            return self._vetores_cache[texto]
-        vetor = self._vetorizar_sem_cache(texto)
-        if vetor is not None:
-            self._vetores_cache[texto] = vetor
-        return vetor
+        try:
+            parametros = inspect.signature(SentenceTransformer).parameters
+            parametros_encode = inspect.signature(SentenceTransformer.encode).parameters
+        except (TypeError, ValueError, AttributeError) as erro:
+            raise BackendIndisponivel("contrato_offline_nao_demonstrado") from erro
+        if (
+            "local_files_only" not in parametros
+            or "trust_remote_code" not in parametros
+            or "normalize_embeddings" not in parametros_encode
+        ):
+            raise BackendIndisponivel("contrato_offline_nao_demonstrado")
 
-    def _vetorizar_sem_cache(self, texto: str) -> Optional[List[float]]:
-        if self._nivel == 3 and self.modelo:
-            try:
-                v = self.modelo.encode([texto])[0]
-                return v.tolist()
-            except Exception:
-                pass
-        # Fallback sem modelo: saco de palavras com hashing em dimensão fixa.
-        # Antes: TF-IDF ajustado num único documento (todos os vetores ficavam
-        # uniformes, e textos de mesmo tamanho davam cosseno 1,0) e hash() do
-        # Python (aleatorizado a cada processo, logo não reprodutível).
-        return _saco_de_palavras(texto)
+        try:
+            fingerprint = fingerprint_artefato_local(diretorio)
+            modelo_carregado = SentenceTransformer(
+                str(diretorio), local_files_only=True, trust_remote_code=False
+            )
+            dimensao = modelo_carregado.get_sentence_embedding_dimension()
+            fingerprint_final = fingerprint_artefato_local(diretorio)
+            if fingerprint != fingerprint_final:
+                raise BackendIndisponivel("falha_carregamento")
+        except BackendIndisponivel:
+            raise
+        except Exception as erro:
+            raise BackendIndisponivel("falha_carregamento") from erro
 
-    def similaridade(self, t1: str, t2: str) -> float:
-        v1, v2 = self.vetorizar(t1), self.vetorizar(t2)
-        if v1 is None or v2 is None:
-            from difflib import SequenceMatcher
-            return SequenceMatcher(None, t1.lower(), t2.lower()).ratio()
-        max_len = max(len(v1), len(v2))
-        if len(v1) > len(v2):
-            v1 = v1[:len(v2)]
-        elif len(v2) > len(v1):
-            v2 = v2[:len(v1)]
-        return cosseno(v1, v2)
+        if isinstance(dimensao, bool) or not isinstance(dimensao, int) or dimensao <= 0:
+            raise BackendIndisponivel("falha_carregamento")
+
+        self.modelo = modelo_carregado
+        self._nivel = 3
+        return EspacoVetorial(
+            type="semantico",
+            modalidade="embedding_denso",
+            model_id=None,
+            revision=revision,
+            artefato_fingerprint=fingerprint_final,
+            dim=dimensao,
+            normalizacao="l2",
+            tokenizador="artefato_local",
+            hash="sha256",
+            versao_representacao="sentence_transformer/local/v1",
+            parametros={"local_files_only": True, "trust_remote_code": False},
+        )
 
     @property
-    def nivel(self):
+    def nivel(self) -> int:
+        """Compatibilidade: 0 para lexical e 3 para embedding denso."""
         return self._nivel
+
+    @property
+    def espaco(self) -> EspacoVetorial:
+        return self._espaco
+
+    def _cache_obter(self, texto: str) -> Optional[Tuple[float, ...]]:
+        chave = (self._espaco, texto)
+        vetor = self._vetores_cache.get(chave)
+        if vetor is not None:
+            self._vetores_cache.move_to_end(chave)
+        return vetor
+
+    def _cache_armazenar(self, texto: str, valores: Tuple[float, ...]) -> None:
+        chave = (self._espaco, texto)
+        self._vetores_cache[chave] = valores
+        self._vetores_cache.move_to_end(chave)
+        while len(self._vetores_cache) > self._cache_limit:
+            self._vetores_cache.popitem(last=False)
+
+    def _vetorizar_sem_cache(self, texto: str) -> Optional[Tuple[float, ...]]:
+        if self.backend == "hash_bow":
+            vetor = _saco_de_palavras(texto, self._espaco.dim)
+            return tuple(vetor) if vetor is not None else None
+
+        codificado = self.modelo.encode([texto], normalize_embeddings=True)[0]
+        valores = _normalizar_l2(np.asarray(codificado).tolist())
+        if len(valores) != self._espaco.dim:
+            raise ValueError("dimensão do embedding não corresponde ao espaço declarado")
+        return valores
+
+    def vetorizar_identificado(self, texto: str) -> Optional[VetorIdentificado]:
+        if not isinstance(texto, str):
+            raise TypeError("texto deve ser uma string")
+        if not texto:
+            return None
+
+        valores = self._cache_obter(texto)
+        if valores is None:
+            valores = self._vetorizar_sem_cache(texto)
+            if valores is None:
+                return None
+            self._cache_armazenar(texto, valores)
+        return VetorIdentificado(valores=valores, espaco=self._espaco)
+
+    def vetorizar(self, texto: str) -> Optional[List[float]]:
+        """Contrato legado com cópia defensiva dos valores em cache."""
+        vetor = self.vetorizar_identificado(texto)
+        return list(vetor.valores) if vetor is not None else None
+
+    @staticmethod
+    def _validar_componentes(vetor: VetorIdentificado) -> Tuple[float, ...]:
+        valores = vetor.valores
+        if len(valores) != vetor.espaco.dim:
+            raise _ComparacaoNaoAplicavel("dimensão não corresponde ao espaço declarado")
+        normalizados = []
+        for valor in valores:
+            if isinstance(valor, (bool, np.bool_)) or not isinstance(valor, Real):
+                raise _ValoresInvalidos("componente vetorial não é real finito")
+            valor_float = float(valor)
+            if not math.isfinite(valor_float):
+                raise _ValoresInvalidos("componente vetorial não é real finito")
+            normalizados.append(valor_float)
+        return tuple(normalizados)
+
+    @classmethod
+    def _comparar_identificados(cls, esquerdo: VetorIdentificado, direito: VetorIdentificado) -> float:
+        if esquerdo.espaco != direito.espaco:
+            raise _ComparacaoNaoAplicavel("espaços vetoriais incompatíveis")
+        valores_esquerdos = cls._validar_componentes(esquerdo)
+        valores_direitos = cls._validar_componentes(direito)
+        if len(valores_esquerdos) != len(valores_direitos):
+            raise _ComparacaoNaoAplicavel("dimensões vetoriais incompatíveis")
+
+        escala_esquerda = max((abs(valor) for valor in valores_esquerdos), default=0.0)
+        escala_direita = max((abs(valor) for valor in valores_direitos), default=0.0)
+        if escala_esquerda == 0.0 or escala_direita == 0.0:
+            raise _ComparacaoNaoAplicavel("vetor de norma zero")
+
+        esquerda_escalada = tuple(valor / escala_esquerda for valor in valores_esquerdos)
+        direita_escalada = tuple(valor / escala_direita for valor in valores_direitos)
+        norma_esquerda = math.sqrt(math.fsum(valor * valor for valor in esquerda_escalada))
+        norma_direita = math.sqrt(math.fsum(valor * valor for valor in direita_escalada))
+        if not math.isfinite(norma_esquerda) or not math.isfinite(norma_direita):
+            raise _ValoresInvalidos("norma vetorial não finita")
+        if norma_esquerda == 0.0 or norma_direita == 0.0:
+            raise _ComparacaoNaoAplicavel("vetor de norma zero")
+
+        produto = math.fsum(
+            (a / norma_esquerda) * (b / norma_direita)
+            for a, b in zip(esquerda_escalada, direita_escalada)
+        )
+        if not math.isfinite(produto):
+            raise _ValoresInvalidos("cosseno não finito")
+        if produto > 1.0:
+            if produto <= 1.0 + TOLERANCIA_COSSENO:
+                produto = 1.0
+            else:
+                raise _ValoresInvalidos("cosseno fora da faixa esperada")
+        if produto < -1.0:
+            if produto >= -1.0 - TOLERANCIA_COSSENO:
+                produto = -1.0
+            else:
+                raise _ValoresInvalidos("cosseno fora da faixa esperada")
+        if esquerdo.espaco.modalidade == "lexical_hash" and produto < 0.0:
+            if produto >= -TOLERANCIA_COSSENO:
+                produto = 0.0
+            else:
+                raise _ValoresInvalidos("cosseno lexical fora da faixa esperada")
+        return produto
+
+    def comparar_vetores(self, esquerdo: VetorIdentificado, direito: VetorIdentificado) -> float:
+        """Compara apenas vetores identificados e matematicamente válidos."""
+        if not isinstance(esquerdo, VetorIdentificado) or not isinstance(direito, VetorIdentificado):
+            raise ValueError("vetores externos exigem VetorIdentificado")
+        return self._comparar_identificados(esquerdo, direito)
+
+    def similaridade_detalhada(
+        self, esquerdo: Any, direito: Any
+    ) -> ResultadoSimilaridade:
+        """Compara textos ou vetores identificados, retornando estado explícito."""
+        if esquerdo is None or direito is None:
+            return ResultadoSimilaridade(None, "unknown", "entrada ausente", None, None)
+
+        if isinstance(esquerdo, str) and isinstance(direito, str):
+            if not esquerdo or not direito:
+                return ResultadoSimilaridade(None, "not_applicable", "texto vazio", None, None)
+            try:
+                vetor_esquerdo = self.vetorizar_identificado(esquerdo)
+                vetor_direito = self.vetorizar_identificado(direito)
+            except Exception as erro:
+                return ResultadoSimilaridade(None, "failed", str(erro), self._espaco, self._espaco)
+            if vetor_esquerdo is None or vetor_direito is None:
+                return ResultadoSimilaridade(
+                    None, "not_applicable", MENSAGEM_SEM_TOKENS, self._espaco, self._espaco
+                )
+            return self.similaridade_detalhada(vetor_esquerdo, vetor_direito)
+
+        if not isinstance(esquerdo, VetorIdentificado) or not isinstance(direito, VetorIdentificado):
+            return ResultadoSimilaridade(
+                None, "not_applicable", "vetores externos exigem identidade", None, None
+            )
+        try:
+            valor = self._comparar_identificados(esquerdo, direito)
+        except _ComparacaoNaoAplicavel as erro:
+            return ResultadoSimilaridade(
+                None, "not_applicable", str(erro), esquerdo.espaco, direito.espaco
+            )
+        except _ValoresInvalidos as erro:
+            return ResultadoSimilaridade(None, "failed", str(erro), esquerdo.espaco, direito.espaco)
+        except Exception as erro:
+            return ResultadoSimilaridade(None, "failed", str(erro), esquerdo.espaco, direito.espaco)
+        return ResultadoSimilaridade(valor, "known", None, esquerdo.espaco, direito.espaco)
+
+    def similaridade(self, t1: str, t2: str) -> float:
+        """Contrato legado: retorna escore ou lança ``ValueError`` quando inválido."""
+        if not isinstance(t1, str) or not isinstance(t2, str):
+            raise ValueError("comparação textual exige strings")
+        vetor_esquerdo = self.vetorizar_identificado(t1)
+        vetor_direito = self.vetorizar_identificado(t2)
+        if vetor_esquerdo is None or vetor_direito is None:
+            raise ValueError(MENSAGEM_SEM_TOKENS)
+        return self.comparar_vetores(vetor_esquerdo, vetor_direito)
+
+    def proveniencia(self) -> dict:
+        """Retorna proveniência serializável em JSON estrito do backend ativo."""
+        espaco = self._espaco
+        return {
+            "type": espaco.type,
+            "modalidade": espaco.modalidade,
+            "model_id": espaco.model_id,
+            "revision": espaco.revision,
+            "artefato_fingerprint": espaco.artefato_fingerprint,
+            "dim": espaco.dim,
+            "normalizacao": espaco.normalizacao,
+            "tokenizador": espaco.tokenizador,
+            "hash": espaco.hash,
+            "versao_representacao": espaco.versao_representacao,
+            "parametros": _descongelar(espaco.parametros),
+            "fallback_used": False,
+        }
