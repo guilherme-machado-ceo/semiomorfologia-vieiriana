@@ -201,6 +201,22 @@ def _normalizar_l2(valores: Any) -> Tuple[float, ...]:
     return _normalizar_escalados(_escalonar_valores(componentes))
 
 
+def _validar_cache_limit(cache_limit: Any) -> int:
+    if isinstance(cache_limit, bool):
+        raise ValueError("cache_limit deve ser um inteiro positivo")
+    if not isinstance(cache_limit, int):
+        raise ValueError("cache_limit deve ser um inteiro positivo")
+    if cache_limit <= 0:
+        raise ValueError("cache_limit deve ser um inteiro positivo")
+    return cache_limit
+
+
+def _validar_backend(backend: str) -> str:
+    if backend not in {"hash_bow", "embedding_denso"}:
+        raise ValueError(f"backend desconhecido: {backend}")
+    return backend
+
+
 class MotorSemantico:
     """Motor semântico com backend imutável durante sua vida útil.
 
@@ -217,10 +233,8 @@ class MotorSemantico:
         revision: Optional[str] = None,
         cache_limit: int = LIMITE_CACHE_PADRAO,
     ) -> None:
-        if isinstance(cache_limit, bool) or not isinstance(cache_limit, int) or cache_limit <= 0:
-            raise ValueError("cache_limit deve ser um inteiro positivo")
-        if backend not in {"hash_bow", "embedding_denso"}:
-            raise ValueError(f"backend desconhecido: {backend}")
+        cache_limit = _validar_cache_limit(cache_limit)
+        backend = _validar_backend(backend)
 
         self.backend = backend
         self.modelo_nome = modelo
