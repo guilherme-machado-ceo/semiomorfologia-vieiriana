@@ -141,23 +141,39 @@ def _saco_de_palavras(texto: str, dim: int = DIM_HASH) -> Optional[List[float]]:
     return list(_normalizar_l2(vetor))
 
 
-def _normalizar_l2(valores: Any) -> Tuple[float, ...]:
-    normalizados = []
-    for valor in valores:
-        if isinstance(valor, (bool, np.bool_)) or not isinstance(valor, Real):
-            raise ValueError("componente vetorial não é real finito")
-        valor_float = float(valor)
-        if not math.isfinite(valor_float):
-            raise ValueError("componente vetorial não é real finito")
-        normalizados.append(valor_float)
-    escala = max((abs(valor) for valor in normalizados), default=0.0)
+def _componente_real(valor: Any) -> float:
+    if isinstance(valor, (bool, np.bool_)) or not isinstance(valor, Real):
+        raise _ValoresInvalidos("componente vetorial não é real finito")
+    valor_float = float(valor)
+    if not math.isfinite(valor_float):
+        raise _ValoresInvalidos("componente vetorial não é real finito")
+    return valor_float
+
+
+def _escalonar_valores(valores: Tuple[float, ...]) -> Tuple[float, ...]:
+    escala = max((abs(valor) for valor in valores), default=0.0)
     if escala == 0.0:
         raise ValueError("vetor de norma zero")
-    escalados = tuple(valor / escala for valor in normalizados)
-    norma = math.sqrt(math.fsum(valor * valor for valor in escalados))
-    if not math.isfinite(norma) or norma == 0.0:
-        raise ValueError("norma vetorial não finita")
-    return tuple(valor / norma for valor in escalados)
+    return tuple(valor / escala for valor in valores)
+
+
+def _norma_l2(valores: Tuple[float, ...]) -> float:
+    norma = math.sqrt(math.fsum(valor * valor for valor in valores))
+    if not math.isfinite(norma):
+        raise _ValoresInvalidos("norma vetorial não finita")
+    return norma
+
+
+def _normalizar_escalados(valores: Tuple[float, ...]) -> Tuple[float, ...]:
+    norma = _norma_l2(valores)
+    if norma == 0.0:
+        raise ValueError("vetor de norma zero")
+    return tuple(valor / norma for valor in valores)
+
+
+def _normalizar_l2(valores: Any) -> Tuple[float, ...]:
+    componentes = tuple(_componente_real(valor) for valor in valores)
+    return _normalizar_escalados(_escalonar_valores(componentes))
 
 
 class MotorSemantico:
@@ -335,31 +351,18 @@ class MotorSemantico:
 
     @staticmethod
     def _validar_componentes(vetor: VetorIdentificado) -> Tuple[float, ...]:
-        valores = vetor.valores
-        if len(valores) != vetor.espaco.dim:
+        if len(vetor.valores) != vetor.espaco.dim:
             raise _ComparacaoNaoAplicavel("dimensão não corresponde ao espaço declarado")
-        normalizados = []
-        for valor in valores:
-            if isinstance(valor, (bool, np.bool_)) or not isinstance(valor, Real):
-                raise _ValoresInvalidos("componente vetorial não é real finito")
-            valor_float = float(valor)
-            if not math.isfinite(valor_float):
-                raise _ValoresInvalidos("componente vetorial não é real finito")
-            normalizados.append(valor_float)
-        return tuple(normalizados)
+        return tuple(_componente_real(valor) for valor in vetor.valores)
 
     @staticmethod
     def _normalizar_para_cosseno(valores: Tuple[float, ...]) -> Tuple[float, ...]:
-        escala = max((abs(valor) for valor in valores), default=0.0)
-        if escala == 0.0:
-            raise _ComparacaoNaoAplicavel("vetor de norma zero")
-        escalados = tuple(valor / escala for valor in valores)
-        norma = math.sqrt(math.fsum(valor * valor for valor in escalados))
-        if not math.isfinite(norma):
-            raise _ValoresInvalidos("norma vetorial não finita")
-        if norma == 0.0:
-            raise _ComparacaoNaoAplicavel("vetor de norma zero")
-        return tuple(valor / norma for valor in escalados)
+        try:
+            return _normalizar_l2(valores)
+        except _ValoresInvalidos:
+            raise
+        except ValueError as erro:
+            raise _ComparacaoNaoAplicavel(str(erro)) from erro
 
     @staticmethod
     def _validar_faixa_cosseno(produto: float, modalidade: str) -> float:
