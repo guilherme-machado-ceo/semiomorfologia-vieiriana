@@ -52,15 +52,15 @@
 
 | ID | Local | Texto/capacidade | Evidência e limite | Estado | Publicação |
 |---|---|---|---|---|---|
-| COM-01 | Hero | Inteligência documental com rastreabilidade estrutural | Estrutura, fontes e registros disponíveis; experimental | known | Publicado |
-| COM-02 | Hero | Tecnologia experimental da Hubstry | Demonstração pública existente | known | Publicado |
-| COM-03 | Hero | Explorar a demonstração | URL pública autorizada | known | Publicado |
-| COM-04 | Hero | Conversar sobre projeto-piloto | Perfil LinkedIn autorizado; não abre conversa direta | known | Publicado |
-| COM-05 | Oferta | POCs de escopo delimitado | Sem resultados, SLA ou integração prometidos | known | Publicado |
-| COM-06 | Corpus | Regulatory Intelligence experimental | Recorte LGPD 37–51; sem parecer ou conformidade | known | Publicado |
-| COM-07 | Arquitetura | AI Governance em desenvolvimento aplicado | Manifestos/verificador futuros | not_evaluated | Publicado com limite |
-| COM-08 | Corpus | Research Intelligence experimental | Corpus vieiriano; sem validação independente | known | Publicado |
-| COM-09 | Quântica | Q/H-PANVIEIRA, investigação científica | Sem vantagem demonstrada | not_evaluated | Publicado com limite |
+| COM-01 | Hero | Inteligência documental com rastreabilidade estrutural | Estrutura, fontes e registros disponíveis; experimental | known | Implementado no PR — publicação pendente |
+| COM-02 | Hero | Tecnologia experimental da Hubstry | Demonstração pública existente | known | Implementado no PR — publicação pendente |
+| COM-03 | Hero | Explorar a demonstração | URL pública autorizada | known | Implementado no PR — publicação pendente |
+| COM-04 | Hero | Conversar sobre projeto-piloto | Perfil LinkedIn autorizado; não abre conversa direta | known | Implementado no PR — publicação pendente |
+| COM-05 | Oferta | POCs de escopo delimitado | Sem resultados, SLA ou integração prometidos | known | Implementado no PR — publicação pendente |
+| COM-06 | Corpus | Regulatory Intelligence experimental | Recorte LGPD 37–51; sem parecer ou conformidade | known | Implementado no PR — publicação pendente |
+| COM-07 | Arquitetura | AI Governance em desenvolvimento aplicado | Manifestos/verificador futuros | not_evaluated | Implementado com ressalvas — publicação pendente |
+| COM-08 | Corpus | Research Intelligence experimental | Corpus vieiriano; sem validação independente | known | Implementado no PR — publicação pendente |
+| COM-09 | Quântica | Q/H-PANVIEIRA, investigação científica | Sem vantagem demonstrada | not_evaluated | Implementado com ressalvas — publicação pendente |
 
 ## Decisões D1–D13
 
@@ -94,3 +94,11 @@ O comando executado foi `python scripts/gerar_obrigacoes.py` (duas vezes, sob as
 | COM-27 | SEO interface | Title, description, canonical e Open Graph autorizados | URLs absolutas e imagem existente; card não inspecionado no provedor (`known`, inspeção visual bloqueada). |
 | COM-28 | Navegação recíproca | Landing → interface e interface → landing | Links estáticos testados; produção pós-merge pendente (`known`). |
 | COM-29 | Analogias | Exclusão da oferta comercial | Gate científico preservado (`known`). |
+
+## Estado real da publicação
+
+- O PR #23 permanece **draft** e aguarda auditoria final e merge manual.
+- As mudanças estão implementadas no PR; a produção ainda não foi verificada após merge.
+- A inspeção visual desktop e mobile não foi demonstrada no ambiente remoto. Portanto, **AC-C16 está parcialmente demonstrado**, não aprovado integralmente.
+- **AC-C20 permanece pendente**: os dois ativos públicos só poderão ser verificados após merge e deploy de produção.
+- A imagem Open Graph referenciada não teve sua acessibilidade pública confirmada pelo ambiente remoto. Ela não foi alterada porque não há evidência de defeito no recurso versionado.

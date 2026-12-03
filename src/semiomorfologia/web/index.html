@@ -31,6 +31,7 @@
   --acento:#e08a6f;--acento-suave:#3a2620;--g:#e08a6f;--s:#7cc0dc;--c:#b9c97a;--ok:#7fc28c;--alerta:#e0b450;
   --sombra:none}}
 *{box-sizing:border-box}
+[hidden]{display:none!important}
 body{margin:0;background:var(--fundo);color:var(--tinta);font:15px/1.55 var(--sans)}
 a{color:var(--acento)}
 .topo{background:var(--papel);border-bottom:1px solid var(--linha)}
@@ -226,6 +227,7 @@ function painelAnotacao(o,m){
 }
 
 function render(){
+  if(!D)return;
   const o=filtradas(),sel=$("#f-mod").value;
   $("#conta").textContent=`${o.length} ocorrência${o.length===1?"":"s"}`;
   $("#kwic").innerHTML=o.map(x=>{
@@ -254,7 +256,7 @@ function cards(){
   const max=Math.max(...D.sermoes.map(s=>(porS[s.titulo]?.t||0)/s.n_paragrafos));
   $("#cards").innerHTML=D.sermoes.map(s=>{const v=porS[s.titulo]||{t:0,c:0,p:0},d=v.t/s.n_paragrafos,mil=v.t/s.palavras*1000;
     return `<div class="card"><b>${v.t} propostas</b><span>${esc(s.titulo)}</span><br><span>${v.c} dos dois modelos · ${v.p} com passagem sobreposta · ${v.t-v.c-v.p} de um só modelo · ${d.toFixed(2)} por parágrafo · ${mil.toFixed(1)} por mil palavras · em ${s.paragrafos_com_ocorrencia} de ${s.n_paragrafos} parágrafos</span><div class="barra"><i style="width:${(d/max*100).toFixed(0)}%"></i></div></div>`}).join("");
-  $("#selo").textContent=`Anotação dupla por modelos · ${D.ocorrencias.length} propostas`;$("#selo").hidden=false;
+
 }
 
 function governanca(){
@@ -302,8 +304,6 @@ function csv(){
   el.href=url;el.download="panvieira-concordancia.csv";el.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
 }
 
-function avisar(msg){["#kwic","#cards","#gov-cards"].forEach(s=>{$(s).innerHTML=`<p style="padding:12px">${esc(msg)}</p>`;});}
-
 fetch("/static/dados/concordancia.json").then(r=>{if(!r.ok)throw new Error("HTTP "+r.status);return r.json();}).then(d=>{
   D=d;
   try{
@@ -315,9 +315,9 @@ fetch("/static/dados/concordancia.json").then(r=>{if(!r.ok)throw new Error("HTTP
     $("#kwic").addEventListener("click",e=>{const l=e.target.closest(".linha");if(!l||e.target.closest(".detalhe"))return;alternar(l);});
     $("#kwic").addEventListener("keydown",e=>{if((e.key==="Enter"||e.key===" ")&&e.target.classList.contains("linha")){e.preventDefault();alternar(e.target);}});
     $("#rodape").innerHTML=`${esc(D.edicao)} · Referência de partida: HADDAD, J. A. <i>Vieira e o Barroco Brasileiro</i>. São Paulo: Cia. Editora Nacional, 1957 · Hubstry Deep Tech · Guilherme Gonçalves Machado · <a href="https://www.linkedin.com/in/guilhermegoncalvesmachado" rel="noopener">Conversar sobre um projeto-piloto</a>`;
-    cards();render();governanca();
-  }catch(e){console.error(e);avisar("Os dados foram carregados, mas houve um erro ao montar a página.");}
-}).catch(e=>{console.error(e);avisar("Não foi possível carregar os dados.");});
+    cards();render();governanca();apresentarSeloHumanidades(D.ocorrencias.length);
+  }catch(e){console.error(e);limparHumanidades("Os dados foram carregados, mas houve um erro ao montar a página.");}
+}).catch(e=>{console.error(e);limparHumanidades("Não foi possível carregar os dados de Humanidades.");});
 // Jurídico: mapa de obrigações (dados próprios; uma falha aqui não afeta as outras abas).
 let J=null;
 /* claims:inicio */
@@ -335,6 +335,32 @@ function origemClasse(proposta){
 function contadorPropostas(propostas,total){
   return propostas.length?`${propostas.length} de ${total} propostas`:"Nenhuma proposta neste filtro.";
 }
+function apresentarSeloHumanidades(propostas){
+  const selo=$("#selo");selo.textContent=`Anotação dupla por modelos · ${propostas} propostas`;selo.hidden=false;
+}
+function apresentarSeloJuridico(propostas,decisoes){
+  const selo=$("#selo-jur");selo.textContent=`${propostas} propostas · ${decisoes} decisões de curadoria registradas`;selo.hidden=false;
+}
+function limparHumanidades(mensagem="Dados de Humanidades indisponíveis."){
+  D=null;$("#selo").hidden=true;$("#conta").textContent="";
+  ["#kwic","#cards","#gov-cards","#gov-texto"].forEach(s=>{$(s).innerHTML=`<p style="padding:12px">${mensagem}</p>`;});
+}
+function limparJuridico(mensagem="Dados jurídicos indisponíveis."){
+  J=null;$("#selo-jur").hidden=true;$("#conta-jur").textContent="Registro de conferência indisponível.";
+  $("#f-disp").innerHTML='<option value="">Todos os dispositivos</option>';
+  $("#obrigacoes tbody").innerHTML=`<tr><td colspan="8">${mensagem}</td></tr>`;
+  $("#jur-trilha").innerHTML=`<p id="indicador-hash-historico" data-claim="indicador-hash-historico">${indicadorHashHistorico(null,true)}</p>`;
+}
+function qualificarConvergencia(convergencia){
+  const base="Convergência conforme declarada pela curadoria; pareceres não publicados.";
+  return convergencia?`${base} Declaração registrada: ${convergencia}.`:`${base} Declaração de convergência não registrada.`;
+}
+function modelosQueTambemAnotam(pareceres){
+  const texto=(pareceres||[]).join(" ").toLowerCase(),modelos=[];
+  if(texto.includes("claude"))modelos.push("Claude");
+  if(texto.includes("gpt 5.6 terra"))modelos.push("GPT 5.6 Terra");
+  return modelos;
+}
 /* claims:fim */
 function marcarTrecho(texto,pos){
   const t=Object.entries(pos||{}).map(([p,[a,b]])=>({c:p.toLowerCase(),a,b})).sort((x,y)=>x.a-y.a);
@@ -348,9 +374,6 @@ function obrigacoes(){
 }
 function trilhaJuridico(){
   const a=J.auditoria,f=J.fonte,m=Object.entries(a.descartadas_por_motivo).filter(([,n])=>n).map(([k,n])=>`${n} ${k.replace(/_/g," ")}`).join(", ")||"nenhuma";
-  const decissoes=(J.curadoria?.decisoes||[]).length;
-  $("#selo-jur").textContent=`${J.obrigacoes.length} propostas · ${decissoes} decisões de curadoria registradas`;
-  $("#selo-jur").hidden=false;
   $("#jur-trilha").innerHTML=`<h3>Trilha</h3><p id="indicador-hash-historico" data-claim="indicador-hash-historico">${esc(indicadorHashHistorico(f.sha256_confere))}</p><div class="rolagem"><table><tr><th>Item</th><th>Registro</th></tr>
   <tr><td>Fonte</td><td>${esc(f.norma)}, ${esc(f.recorte)} · <a href="${esc(f.url)}" rel="noopener">${esc(f.url)}</a> · Data de coleta registrada: ${esc(f.coletado_em)} (${esc(f.coletado_em_origem||"origem da data não registrada")}). · SHA-256 do texto extraído (${esc(f.arquivo)}): ${esc(f.sha256)}.</td></tr>
   <tr><td>Conferência</td><td>${esc(a.brutas)} propostas brutas · ${esc(a.aceitas)} registradas como aprovadas na conferência literal · ${esc(a.descartadas)} descartadas (${esc(m)}). A conferência literal não avalia a correção da interpretação. Critério: ${esc(a.criterio)}</td></tr>
@@ -359,8 +382,13 @@ function trilhaJuridico(){
 function curadoriaJuridica(){
   const c=J.curadoria;if(!c)return "";
   const cls=Object.entries(c.classes||{}).map(([k,v])=>`<tr><td>${esc(k)}</td><td>${esc(v)}</td></tr>`).join("");
-  const dec=(c.decisoes||[]).map(d=>`<tr><td>${esc(d.questao)}</td><td><b>${esc(d.decisao)}</b><br>${esc(d.fundamento)} (${esc(d.convergencia)})</td></tr>`).join("");
-  return `<h3>Decisões de curadoria (${esc(c.versao)}, ${esc(c.data)})</h3><p>A trilha registra decisões de curadoria do projeto sobre classificações de determinados dispositivos, com fundamento registrado. A curadoria do projeto não equivale a revisão jurídica especializada. Pareceres consultados: modelos de linguagem. Os arquivos dos pareceres não estão publicados neste repositório. Dois dos modelos também atuaram como anotadores.${c.camada_opcional?" Camada opcional: "+esc(c.camada_opcional):""}</p>
+  const dec=(c.decisoes||[]).map(d=>`<tr><td>${esc(d.questao)}</td><td><b>${esc(d.decisao)}</b><br>${esc(d.fundamento)}<br><span class="legenda">${esc(qualificarConvergencia(d.convergencia))}</span></td></tr>`).join("");
+  const pareceres=(c.pareceres_consultados||[]),anotadores=modelosQueTambemAnotam(pareceres);
+  const decisoes=`Decidido por: ${c.decidido_por?esc(c.decidido_por):"não registrado"}.`;
+  const natureza=c.natureza?` Natureza registrada: ${esc(c.natureza)}. Esta é uma declaração de curadoria; não demonstra revisão jurídica especializada.`:" Natureza da curadoria não registrada.";
+  const parecer=` Pareceres consultados, conforme registro: ${pareceres.length?esc(pareceres.join("; ")):"não registrados"}. São modelos de linguagem registrados; os arquivos dos pareceres não estão publicados neste repositório e os rótulos não atribuem especialização profissional.`;
+  const dupla=anotadores.length===2?` Dois dos modelos também atuaram como anotadores neste conjunto: ${esc(anotadores.join(" e "))}.`:"";
+  return `<h3>Decisões de curadoria (${esc(c.versao)}, ${esc(c.data)})</h3><p>A trilha registra decisões de curadoria do projeto sobre classificações de determinados dispositivos, com fundamento registrado. A curadoria do projeto não equivale a revisão jurídica especializada. ${decisoes}${natureza}${parecer}${dupla}${c.camada_opcional?" Camada opcional: "+esc(c.camada_opcional):""}</p>
   <div class="rolagem"><table><tr><th>Classe</th><th>Definição</th></tr>${cls}</table></div>
   <div class="rolagem"><table><tr><th>Questão</th><th>Decisão</th></tr>${dec}</table></div>`;
 }
@@ -368,10 +396,10 @@ fetch("/static/dados/obrigacoes.json").then(r=>{if(!r.ok)throw new Error("HTTP "
   J=d;
   try{
     [...new Set(J.obrigacoes.map(x=>x.dispositivo))].forEach(v=>$("#f-disp").insertAdjacentHTML("beforeend",`<option>${esc(v)}</option>`));
-    $("#f-disp").addEventListener("change",obrigacoes);
-    obrigacoes();trilhaJuridico();
-  }catch(e){console.error(e);$("#obrigacoes tbody").innerHTML=`<tr><td colspan="8">Os dados foram carregados, mas houve um erro ao montar a tabela.</td></tr>`;}
-}).catch(e=>{console.error(e);$("#selo-jur").hidden=true;$("#conta-jur").textContent="Registro de conferência indisponível.";$("#jur-trilha").innerHTML=`<p id="indicador-hash-historico" data-claim="indicador-hash-historico">${indicadorHashHistorico(null,true)}</p>`;$("#obrigacoes tbody").innerHTML=`<tr><td colspan="8">Dados jurídicos indisponíveis.</td></tr>`;});
+    $("#f-disp").addEventListener("change",()=>{try{obrigacoes();}catch(e){console.error(e);limparJuridico("Os dados jurídicos ficaram indisponíveis durante a atualização.");}});
+    obrigacoes();trilhaJuridico();apresentarSeloJuridico(J.obrigacoes.length,(J.curadoria?.decisoes||[]).length);
+  }catch(e){console.error(e);limparJuridico("Os dados foram carregados, mas houve um erro ao montar a tabela.");}
+}).catch(e=>{console.error(e);limparJuridico();});
 </script>
 </body>
 </html>
