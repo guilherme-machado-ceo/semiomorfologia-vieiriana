@@ -254,19 +254,43 @@ class MotorSemantico:
         return SentenceTransformer
 
     @staticmethod
-    def _carregar_modelo_local(carregador: Any, diretorio: Path) -> Tuple[Any, int, str]:
+    def _obter_fingerprint_artefato(diretorio: Path) -> str:
         try:
-            fingerprint = fingerprint_artefato_local(diretorio)
-            modelo = carregador(str(diretorio), local_files_only=True, trust_remote_code=False)
-            dimensao = modelo.get_sentence_embedding_dimension()
-            fingerprint_final = fingerprint_artefato_local(diretorio)
+            return fingerprint_artefato_local(diretorio)
         except Exception as erro:
             raise BackendIndisponivel("falha_carregamento") from erro
-        if fingerprint != fingerprint_final:
-            raise BackendIndisponivel("falha_carregamento")
+
+    @staticmethod
+    def _instanciar_modelo_local(carregador: Any, diretorio: Path) -> Any:
+        try:
+            return carregador(str(diretorio), local_files_only=True, trust_remote_code=False)
+        except Exception as erro:
+            raise BackendIndisponivel("falha_carregamento") from erro
+
+    @staticmethod
+    def _validar_dimensao_densa(modelo: Any) -> int:
+        try:
+            dimensao = modelo.get_sentence_embedding_dimension()
+        except Exception as erro:
+            raise BackendIndisponivel("falha_carregamento") from erro
         if isinstance(dimensao, bool) or not isinstance(dimensao, int) or dimensao <= 0:
             raise BackendIndisponivel("falha_carregamento")
-        return modelo, dimensao, fingerprint_final
+        return dimensao
+
+    @staticmethod
+    def _verificar_fingerprint_estavel(inicial: str, final: str) -> str:
+        if inicial != final:
+            raise BackendIndisponivel("falha_carregamento")
+        return final
+
+    @classmethod
+    def _carregar_modelo_local(cls, carregador: Any, diretorio: Path) -> Tuple[Any, int, str]:
+        fingerprint_inicial = cls._obter_fingerprint_artefato(diretorio)
+        modelo = cls._instanciar_modelo_local(carregador, diretorio)
+        dimensao = cls._validar_dimensao_densa(modelo)
+        fingerprint_final = cls._obter_fingerprint_artefato(diretorio)
+        fingerprint = cls._verificar_fingerprint_estavel(fingerprint_inicial, fingerprint_final)
+        return modelo, dimensao, fingerprint
 
     @staticmethod
     def _criar_espaco_denso(
