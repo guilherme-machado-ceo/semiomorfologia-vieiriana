@@ -15,6 +15,8 @@ Antes desta correção, o caminho sequencial propagava exceções, enquanto o pa
 
 Agora, os dois caminhos avaliam todos os pares e coletam todas as exceções ordinárias (`Exception`) antes de lançar `ErroExpansao`. Nenhuma redução é executada se houver falha em `EXPAND`. Instâncias válidas conservam a ordem original da entrada, inclusive quando threads terminam fora dessa ordem. Strings legítimas, inclusive as que começam com `ERRO:`, continuam válidas quando forem retornadas normalmente pela composição.
 
+A coleta também tolera uma implementação defeituosa de `__str__` na exceção original: registra `"<mensagem indisponível>"`, preserva a exceção no registro e continua a coleta dos demais pares. Esse tratamento captura somente `Exception` durante a obtenção da mensagem.
+
 Resultados de composição que não são strings tornam-se falhas estruturais, registradas com uma `TypeError` original. Strings vazias não receberam política nova nesta sprint.
 
 `KeyboardInterrupt`, `SystemExit` e outras subclasses de `BaseException` não são convertidas em registros de falha. No caminho paralelo, o `ThreadPoolExecutor` não promete cancelamento imediato de tarefas que já começaram; antes de propagar a interrupção, o encerramento do executor pode aguardar essas tarefas.

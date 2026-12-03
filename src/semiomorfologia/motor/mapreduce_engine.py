@@ -66,46 +66,40 @@ class MapReduceEngine:
         return indice, instancia
 
     @staticmethod
-    def _registrar_falha(
-        falhas: List[FalhaExpansao],
-        indice: int,
-        s: str,
-        c: str,
-        excecao: Exception,
-    ) -> None:
-        falhas.append(
-            FalhaExpansao(
-                indice=indice,
-                s=s,
-                c=c,
-                tipo_excecao=type(excecao).__name__,
-                mensagem=str(excecao),
-                excecao=excecao,
-            )
+    def _criar_falha(
+        indice: int, s: str, c: str, excecao: Exception
+    ) -> FalhaExpansao:
+        try:
+            mensagem = str(excecao)
+        except Exception:
+            mensagem = "<mensagem indisponível>"
+        return FalhaExpansao(
+            indice=indice,
+            s=s,
+            c=c,
+            tipo_excecao=type(excecao).__name__,
+            mensagem=mensagem,
+            excecao=excecao,
         )
 
     def _expandir_sequencialmente(
-        self,
-        g: str,
-        pares: List[Tuple[str, str]],
-        parciais: List[Optional[str]],
-        falhas: List[FalhaExpansao],
-    ) -> None:
+        self, g: str, pares: List[Tuple[str, str]]
+    ) -> Tuple[List[Optional[str]], List[FalhaExpansao]]:
+        parciais: List[Optional[str]] = [None] * len(pares)
+        falhas: List[FalhaExpansao] = []
         for indice, (s, c) in enumerate(pares):
             try:
                 _, instancia = self._expandir_par(indice, s, g, c)
                 parciais[indice] = instancia
             except Exception as excecao:
-                self._registrar_falha(falhas, indice, s, c, excecao)
+                falhas.append(self._criar_falha(indice, s, c, excecao))
+        return parciais, falhas
 
     def _expandir_paralelamente(
-        self,
-        g: str,
-        pares: List[Tuple[str, str]],
-        workers: int,
-        parciais: List[Optional[str]],
-        falhas: List[FalhaExpansao],
-    ) -> None:
+        self, g: str, pares: List[Tuple[str, str]], workers: int
+    ) -> Tuple[List[Optional[str]], List[FalhaExpansao]]:
+        parciais: List[Optional[str]] = [None] * len(pares)
+        falhas: List[FalhaExpansao] = []
         with ThreadPoolExecutor(max_workers=workers) as executor:
             futuros = {
                 executor.submit(self._expandir_par, indice, s, g, c): (indice, s, c)
@@ -117,7 +111,8 @@ class MapReduceEngine:
                     _, instancia = futuro.result()
                     parciais[indice] = instancia
                 except Exception as excecao:
-                    self._registrar_falha(falhas, indice, s, c, excecao)
+                    falhas.append(self._criar_falha(indice, s, c, excecao))
+        return parciais, falhas
 
     @staticmethod
     def _lancar_falhas(
@@ -143,13 +138,10 @@ class MapReduceEngine:
         iniciadas podem terminar antes de o executor encerrar.
         """
         workers = n_workers or self.n_workers
-        parciais: List[Optional[str]] = [None] * len(pares)
-        falhas: List[FalhaExpansao] = []
-
         if workers <= 1 or len(pares) <= 1:
-            self._expandir_sequencialmente(g, pares, parciais, falhas)
+            parciais, falhas = self._expandir_sequencialmente(g, pares)
         else:
-            self._expandir_paralelamente(g, pares, workers, parciais, falhas)
+            parciais, falhas = self._expandir_paralelamente(g, pares, workers)
 
         if falhas:
             self._lancar_falhas(falhas, parciais)

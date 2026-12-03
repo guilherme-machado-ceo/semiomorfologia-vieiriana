@@ -1,14 +1,34 @@
 """Regressões R-13 para a integridade de EXPAND e CONTRACT."""
+from concurrent.futures import ThreadPoolExecutor as ExecutorReal
 from dataclasses import FrozenInstanceError
 from threading import Event
 from types import SimpleNamespace
 
 import pytest
 
+import semiomorfologia.motor.mapreduce_engine as mapreduce_engine
 from semiomorfologia.motor.mapreduce_engine import ErroExpansao, MapReduceEngine
 
 
 PARES = [("primeiro", "um"), ("segundo", "dois"), ("terceiro", "tres")]
+
+
+def _executor_observado(ordem_conclusao, segundo_future_concluido, liberar_primeiro):
+    class ExecutorObservado(ExecutorReal):
+        def submit(self, func, /, *args, **kwargs):
+            futuro = super().submit(func, *args, **kwargs)
+            indice = args[0]
+
+            def registrar_conclusao(_futuro):
+                ordem_conclusao.append(indice)
+                if indice == 1:
+                    segundo_future_concluido.set()
+                    liberar_primeiro.set()
+
+            futuro.add_done_callback(registrar_conclusao)
+            return futuro
+
+    return ExecutorObservado
 
 
 def _falha_no_primeiro(s, _g, _c):
@@ -79,18 +99,27 @@ def test_preserva_excecao_e_encadeia_a_primeira_por_ordem_de_entrada():
     assert erro.__cause__ is excecoes["primeiro"]
 
 
-def test_primeira_causa_nao_depende_da_ordem_de_conclusao():
+def test_primeira_causa_nao_depende_da_ordem_de_conclusao(monkeypatch):
     liberar_primeiro = Event()
-    segundo_concluiu = Event()
+    primeiro_iniciou = Event()
+    segundo_future_concluido = Event()
+    ordem_conclusao = []
     causas = {}
+    monkeypatch.setattr(
+        mapreduce_engine,
+        "ThreadPoolExecutor",
+        _executor_observado(
+            ordem_conclusao, segundo_future_concluido, liberar_primeiro
+        ),
+    )
 
     def compor(s, _g, _c):
         if s == "primeiro":
+            primeiro_iniciou.set()
             assert liberar_primeiro.wait(timeout=1)
             erro = ValueError("primeiro")
         else:
-            segundo_concluiu.set()
-            liberar_primeiro.set()
+            assert primeiro_iniciou.wait(timeout=1)
             erro = ValueError("segundo")
         causas[s] = erro
         raise erro
@@ -100,7 +129,8 @@ def test_primeira_causa_nao_depende_da_ordem_de_conclusao():
             "G", PARES[:2], n_workers=2
         )
 
-    assert segundo_concluiu.is_set()
+    assert segundo_future_concluido.is_set()
+    assert ordem_conclusao == [1, 0]
     assert [falha.indice for falha in capturada.value.falhas] == [0, 1]
     assert capturada.value.__cause__ is causas["primeiro"]
 
@@ -119,23 +149,33 @@ def test_baseexception_e_propagada_sem_registro_ordinario(workers):
         MapReduceEngine(compor=compor, n_workers=workers).map_expand("G", PARES)
 
 
-def test_ordem_original_e_preservada_quando_threads_concluem_fora_de_ordem():
+def test_ordem_original_e_preservada_quando_threads_concluem_fora_de_ordem(monkeypatch):
     liberar_primeiro = Event()
-    segundo_concluiu = Event()
+    primeiro_iniciou = Event()
+    segundo_future_concluido = Event()
+    ordem_conclusao = []
+    monkeypatch.setattr(
+        mapreduce_engine,
+        "ThreadPoolExecutor",
+        _executor_observado(
+            ordem_conclusao, segundo_future_concluido, liberar_primeiro
+        ),
+    )
 
     def compor(s, _g, _c):
         if s == "primeiro":
+            primeiro_iniciou.set()
             assert liberar_primeiro.wait(timeout=1)
         else:
-            segundo_concluiu.set()
-            liberar_primeiro.set()
+            assert primeiro_iniciou.wait(timeout=1)
         return f"instancia:{s}"
 
     resultado = MapReduceEngine(compor=compor, n_workers=2).map_expand(
         "G", PARES[:2], n_workers=2
     )
 
-    assert segundo_concluiu.is_set()
+    assert segundo_future_concluido.is_set()
+    assert ordem_conclusao == [1, 0]
     assert resultado == ["instancia:primeiro", "instancia:segundo"]
 
 
@@ -248,3 +288,31 @@ def test_falha_operacional_da_reducao_semantica_e_propagada(monkeypatch):
 
     with pytest.raises(OSError, match="backend indisponível"):
         MapReduceEngine().reduce_contract(["alfa", "beta"])
+
+
+@pytest.mark.parametrize("workers", [1, 3])
+def test_excecao_sem_string_ainda_permite_coletar_todos_os_diagnosticos(workers):
+    class ExcecaoSemMensagem(RuntimeError):
+        def __str__(self):
+            raise RuntimeError("string indisponível")
+
+    original = ExcecaoSemMensagem()
+    chamadas = []
+
+    def compor(s, _g, _c):
+        chamadas.append(s)
+        if s == "primeiro":
+            raise original
+        if s == "terceiro":
+            raise ValueError("falha final")
+        return "instancia válida"
+
+    with pytest.raises(ErroExpansao) as capturada:
+        MapReduceEngine(compor=compor, n_workers=workers).map_expand("G", PARES)
+
+    erro = capturada.value
+    assert sorted(chamadas) == ["primeiro", "segundo", "terceiro"]
+    assert [falha.indice for falha in erro.falhas] == [0, 2]
+    assert erro.falhas[0].mensagem == "<mensagem indisponível>"
+    assert erro.falhas[0].excecao is original
+    assert erro.__cause__ is original
