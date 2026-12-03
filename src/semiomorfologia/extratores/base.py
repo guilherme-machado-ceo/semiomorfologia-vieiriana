@@ -3,7 +3,7 @@ Classe base para extratores de analogias.
 Define o contrato que todo extrator especializado deve implementar.
 """
 from abc import ABC, abstractmethod
-from typing import List, Dict, Callable
+from typing import Any, Callable, Dict, List
 
 from semiomorfologia.core.ontologia import Morfema, Analogia, TipoAnalogia, DominioNatural
 
@@ -36,6 +36,30 @@ class ExtratorAnalogias(ABC):
     def extrair_homologica(self, corpus: List[Morfema]) -> List[Analogia]:
         """Extrai analogias homológicas: mesma origem/evolução."""
         ...
+
+    @staticmethod
+    def _descritores_equivalentes(m1: Morfema, m2: Morfema, chave: str) -> bool:
+        """Compara somente descritores conhecidos, preservando ``0`` e ``False``."""
+        if chave not in m1.descritores or chave not in m2.descritores:
+            return False
+
+        valor1: Any = m1.descritores[chave]
+        valor2: Any = m2.descritores[chave]
+        if valor1 is None or valor2 is None:
+            return False
+        return valor1 == valor2
+
+    @staticmethod
+    def _descritores_diferentes(m1: Morfema, m2: Morfema, chave: str) -> bool:
+        """Identifica divergência apenas quando ambos os descritores são conhecidos."""
+        if chave not in m1.descritores or chave not in m2.descritores:
+            return False
+
+        valor1: Any = m1.descritores[chave]
+        valor2: Any = m2.descritores[chave]
+        if valor1 is None or valor2 is None:
+            return False
+        return valor1 != valor2
 
     def processar(self, corpus: List[Morfema]) -> Dict[TipoAnalogia, List[Analogia]]:
         """

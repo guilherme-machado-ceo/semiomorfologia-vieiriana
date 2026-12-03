@@ -2,7 +2,8 @@
 ExtratorMineral: Algoritmo na natureza mineral.
 Prescruta analogias (heurística, funcional, homológica) em pedras, minérios e terras raras.
 """
-from typing import List, Dict
+from numbers import Real
+from typing import Dict, List, Optional, Tuple
 import numpy as np
 
 from semiomorfologia.core.ontologia import Morfema, Analogia, TipoAnalogia, DominioNatural
@@ -93,26 +94,54 @@ class ExtratorMineral(ExtratorAnalogias):
 
     # --- Critérios específicos ---
 
+    @staticmethod
+    def _numero_finito(valor: object) -> Optional[float]:
+        """Converte um escalar numérico finito, exceto booleanos, para ``float``."""
+        if isinstance(valor, (bool, np.bool_)) or not isinstance(valor, Real):
+            return None
+        numero = float(valor)
+        return numero if np.isfinite(numero) else None
+
+    def _pares_propriedades_numericas(
+        self, m1: Morfema, m2: Morfema
+    ) -> Tuple[np.ndarray, np.ndarray]:
+        """Alinha e filtra pares numéricos pelas chaves compartilhadas ordenadas."""
+        valores1: List[float] = []
+        valores2: List[float] = []
+        chaves_comuns = sorted(set(m1.propriedades) & set(m2.propriedades))
+
+        for chave in chaves_comuns:
+            valor1 = self._numero_finito(m1.propriedades[chave])
+            valor2 = self._numero_finito(m2.propriedades[chave])
+            if valor1 is None or valor2 is None:
+                continue
+            valores1.append(valor1)
+            valores2.append(valor2)
+
+        return np.array(valores1, dtype=float), np.array(valores2, dtype=float)
+
+    def _correlacao_propriedades(self, m1: Morfema, m2: Morfema) -> Optional[float]:
+        """Calcula correlação apenas para pares suficientes e não degenerados."""
+        v1, v2 = self._pares_propriedades_numericas(m1, m2)
+        if len(v1) < 3:
+            return None
+        if np.ptp(v1) == 0 or np.ptp(v2) == 0:
+            return None
+
+        with np.errstate(invalid="ignore", divide="ignore"):
+            corr = float(np.corrcoef(v1, v2)[0, 1])
+        return corr if np.isfinite(corr) else None
+
     def _emergencia_nao_linear(self, m1: Morfema, m2: Morfema) -> bool:
         """Verifica se propriedades comuns têm comportamento não-linear."""
-        props_comuns = set(m1.propriedades.keys()) & set(m2.propriedades.keys())
-        if len(props_comuns) < 2:
-            return False
-        v1 = m1.vetor_propriedades()
-        v2 = m2.vetor_propriedades()
-        if len(v1) < 2 or len(v2) < 2:
-            return False
-        try:
-            corr = float(np.corrcoef(v1, v2)[0, 1])
-            return abs(corr) < 0.3  # Baixa correlação = emergência
-        except Exception:
-            return False
+        corr = self._correlacao_propriedades(m1, m2)
+        return corr is not None and abs(corr) < 0.3  # Baixa correlação = emergência
 
     def _funcao_equivalente(self, m1: Morfema, m2: Morfema) -> bool:
-        return m1.descritores.get("funcao") == m2.descritores.get("funcao")
+        return self._descritores_equivalentes(m1, m2, "funcao")
 
     def _origem_comum(self, m1: Morfema, m2: Morfema) -> bool:
-        return m1.descritores.get("elemento_base") == m2.descritores.get("elemento_base")
+        return self._descritores_equivalentes(m1, m2, "elemento_base")
 
     # --- Cálculo de força ---
 
@@ -126,17 +155,19 @@ class ExtratorMineral(ExtratorAnalogias):
         return len(a & b) / len(uniao) if uniao else 0.0
 
     def _calcular_forca_emergencia(self, m1: Morfema, m2: Morfema) -> float:
-        v1, v2 = m1.vetor_propriedades(), m2.vetor_propriedades()
-        corr = 1.0
-        if len(v1) >= 2 and len(v1) == len(v2):
-            with np.errstate(invalid="ignore", divide="ignore"):
-                c = np.corrcoef(v1, v2)[0, 1]
-            if np.isfinite(c):
-                corr = abs(float(c))
-        return 0.6 + 0.35 * (1.0 - min(corr, 1.0))
+        corr = self._correlacao_propriedades(m1, m2)
+        correlacao_absoluta = abs(corr) if corr is not None else 1.0
+        return 0.6 + 0.35 * (1.0 - min(correlacao_absoluta, 1.0))
 
     def _calcular_similaridade_funcional(self, m1: Morfema, m2: Morfema) -> float:
-        j = self._jaccard(set(map(str, m1.descritores.items())), set(map(str, m2.descritores.items())))
+        chaves_comparaveis = sorted(
+            chave
+            for chave in set(m1.descritores) & set(m2.descritores)
+            if m1.descritores[chave] is not None and m2.descritores[chave] is not None
+        )
+        descritores1 = {str((chave, m1.descritores[chave])) for chave in chaves_comparaveis}
+        descritores2 = {str((chave, m2.descritores[chave])) for chave in chaves_comparaveis}
+        j = self._jaccard(descritores1, descritores2)
         return 0.7 + 0.28 * j
 
     def _calcular_proximidade_estrutural(self, m1: Morfema, m2: Morfema) -> float:
@@ -146,8 +177,8 @@ class ExtratorMineral(ExtratorAnalogias):
     # --- Mapeamentos ---
 
     def _mapear_propriedades(self, m1: Morfema, m2: Morfema) -> Dict[str, str]:
-        comuns = set(m1.propriedades.keys()) & set(m2.propriedades.keys())
-        return {k: k for k in comuns}
+        comuns = sorted(set(m1.propriedades) & set(m2.propriedades))
+        return {chave: chave for chave in comuns}
 
     def _mapear_funcoes(self, m1: Morfema, m2: Morfema) -> Dict[str, str]:
         return {"funcao": str(m1.descritores.get("funcao", ""))}

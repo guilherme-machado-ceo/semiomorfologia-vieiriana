@@ -2,7 +2,7 @@
 ExtratorAnimal: Algoritmo na natureza animal.
 Prescruta analogias (heurística, funcional, homológica) nos bichos.
 """
-from typing import List, Dict
+from typing import List
 
 from semiomorfologia.core.ontologia import Morfema, Analogia, TipoAnalogia, DominioNatural
 from semiomorfologia.extratores.base import ExtratorAnalogias
@@ -88,16 +88,14 @@ class ExtratorAnimal(ExtratorAnalogias):
         return analogias
 
     def _convergencia_nao_obvia(self, m1: Morfema, m2: Morfema) -> bool:
-        return (
-            m1.descritores.get("adaptacao") == m2.descritores.get("adaptacao")
-            and m1.descritores.get("filum") != m2.descritores.get("filum")
+        return self._descritores_equivalentes(m1, m2, "adaptacao") and self._descritores_diferentes(
+            m1, m2, "filum"
         )
 
     def _sistema_biologico_equivalente(self, m1: Morfema, m2: Morfema) -> bool:
-        return m1.descritores.get("sistema") == m2.descritores.get("sistema")
+        return self._descritores_equivalentes(m1, m2, "sistema")
 
     def _homologia_filogenetica(self, m1: Morfema, m2: Morfema) -> bool:
-        return (
-            m1.descritores.get("orgao") == m2.descritores.get("orgao")
-            and m1.descritores.get("filum") == m2.descritores.get("filum")
-        )
+        return self._descritores_equivalentes(
+            m1, m2, "orgao"
+        ) and self._descritores_equivalentes(m1, m2, "filum")
