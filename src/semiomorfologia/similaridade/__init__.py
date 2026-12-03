@@ -3,7 +3,13 @@ from .metricas import (
     spearman, euclidiana, manhattan,
     sobreposicao_descritores, distancia_combinada
 )
-from .semantica import MotorSemantico
+from .semantica import (
+    BackendIndisponivel,
+    EspacoVetorial,
+    MotorSemantico,
+    ResultadoSimilaridade,
+    VetorIdentificado,
+)
 from .anti_unificacao import AntiUnificador
 from .tap_pan import TAPPAN, ResultadoTAPPAN
 from .csi import CSICalculador, ResultadoCSI

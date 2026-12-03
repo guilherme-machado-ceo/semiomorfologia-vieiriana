@@ -14,7 +14,7 @@ setup(
         "scikit-learn>=1.0.0",
     ],
     extras_require={
-        "embeddings": ["sentence-transformers>=2.2.0"],
+        "embeddings": ["sentence-transformers>=6.3.0"],
         "api": [
             "fastapi>=0.100.0", "uvicorn>=0.22.0", "typer>=0.9.0",
             "httpx>=0.24.0", "networkx>=3.0", "pyvis>=0.3.0",
@@ -24,7 +24,7 @@ setup(
         "knowledge": ["sparqlwrapper>=2.0.0", "requests>=2.28.0"],
         "quantum": ["qiskit>=1.0.0", "qiskit-aer>=0.13.0"],
         "all": [
-            "sentence-transformers>=2.2.0",
+            "sentence-transformers>=6.3.0",
             "fastapi>=0.100.0", "uvicorn>=0.22.0", "typer>=0.9.0",
             "httpx>=0.24.0", "networkx>=3.0", "pyvis>=0.3.0",
             "sparqlwrapper>=2.0.0", "requests>=2.28.0",
