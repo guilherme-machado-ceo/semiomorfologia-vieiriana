@@ -316,16 +316,25 @@ class MotorSemantico:
         )
 
     @staticmethod
-    def _validar_diretorio_modelo(modelo: Optional[str]) -> Path:
+    def _diretorio_local_regular(modelo: Optional[str]) -> Path:
         if not modelo:
             raise BackendIndisponivel("modelo_local_ausente")
         diretorio = Path(modelo)
-        componentes = (diretorio / "modules.json", diretorio / "config.json")
         if diretorio.is_symlink() or not diretorio.is_dir():
             raise BackendIndisponivel("modelo_local_ausente")
+        return diretorio
+
+    @staticmethod
+    def _componentes_artefato(diretorio: Path) -> Tuple[Path, Path]:
+        componentes = diretorio / "modules.json", diretorio / "config.json"
         if not all(componente.is_file() and not componente.is_symlink() for componente in componentes):
             raise BackendIndisponivel("modelo_local_ausente")
-        for componente in componentes:
+        return componentes
+
+    @staticmethod
+    def _validar_diretorio_modelo(modelo: Optional[str]) -> Path:
+        diretorio = MotorSemantico._diretorio_local_regular(modelo)
+        for componente in MotorSemantico._componentes_artefato(diretorio):
             _validar_metadados_locais(componente)
         return diretorio
 
