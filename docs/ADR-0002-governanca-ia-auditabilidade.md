@@ -5,6 +5,134 @@
 - **Decisor:** Guilherme Gonçalves Machado
 - **Relacionada:** [ADR-0001 — Garantia por processo, não por revisor externo](ADR-0001-garantia-por-processo.md)
 
+---
+
+## 1. Política de execução remota (REV-01)
+
+Esta ADR foi proposta em ambiente remoto (Kiro Web) com processamento exclusivamente remoto. As execuções de validação e geração de manifestos seguem estas regras:
+
+- **Execução remota:** Todo o processamento ocorre em infraestrutura remota com acesso limitado ao repositório local.
+- **Determinismo:** Quando possível, processamento offline e determinístico para garantir reprodutibilidade.
+- **Execução única:** Cada geração ou verificação deve produzir um único resultado determinístico, exceto quando falhas de rede ou recursos externos forem registradas como `not_demonstrated`.
+- **Verificação remota:** O verificador offline deve operar sem acesso à rede e sem chamadas a fornecedores externos.
+
+---
+
+## 2. Identidade, proveniência e integridade (REV-02)
+
+### 2.1 Identidade do Decisor
+
+Este documento é decidido por **Guilherme Gonçalves Machado**, criador intelectual original do framework Semiomorfologia Vieiriana e fundador da Hubstry Deep Tech.
+
+- **Identificador:** Guilherme Gonçalves Machado (CEO, Hubstry Deep Tech)
+- **Contato:** guilhermemachado@hubstry.onmicrosoft.com
+- **ORCID:** 0009-0008-1083-0784
+- **Site:** www.hubstry.dev
+
+### 2.2 Proveniência
+
+A ADR-0002 é uma formalização da arquitetura de governança proposta durante a Sprint 1A. O documento complementa a ADR-0001 estabelecendo:
+
+- Contrato transversal `audit-manifest/v1` para vincular execução e resultado
+- Taxonomia de evidências distinta para integridade, literalidade, estrutura, semântica, concordância, curadoria e revisão especializada
+- Separação clara entre dados materiais determinísticos e metadados voláteis de execução
+
+### 2.3 Integridade do Documento
+
+A versão atual do documento ADR-0002 está associada ao commit:
+
+- **SHA base:** `4172303dcc15b2550cce752c03885619fb79cb28`
+- **Branch:** `docs/adr-0002-governanca-ia`
+- **PR:** #19
+
+Qualquer alteração subsequente será rastreável via histórico do repositório.
+
+---
+
+## 3. Roadmap sequencial de revisões (REV-03)
+
+As revisões documentais deste ciclo são executadas na seguinte ordem:
+
+| Número | Título | Área | Status |
+|---|---|---|---|
+| REV-01 | Política de execução remota | Execução | **APLICADA** |
+| REV-02 | Identidade proveniência e integridade | Governança | **APLICADA** |
+| REV-03 | Roadmap sequencial | Processo | **APLICADA** |
+| REV-04 | Simplificação dos estados de evidência | Taxonomia | **PENDENTE** |
+| REV-05 | Claims da interface | Documentação | **PENDENTE** |
+
+**Estado atual:** REV-01 a REV-03 aplicadas; REV-04 e REV-05 pendentes.
+
+---
+
+## 4. Simplificação dos estados de evidência (REV-04)
+
+A taxonomia de estados proposta na Seção "Falhas e valores desconhecidos" é simplificada para dois níveis:
+
+### 4.1 Nível 1 — Disponibilidade (OBRIGATÓRIO)
+
+| Estado | Significado | Uso |
+|---|---|---|
+| `known` | O valor foi identificado e registrado | Preenchimento esperado |
+| `unknown` | O valor não pode ser determinado | Preenchimento obrigatório quando não há como saber |
+| `not_applicable` | O controle não se aplica ao contexto | Uso restrito a casos inválidos |
+
+### 4.2 Nível 2 — Execução (OBRIGATÓRIO)
+
+| Estado | Significado | Uso |
+|---|---|---|
+| `performed` | O controle foi executado com sucesso | Resultado confiável |
+| `not_performed` | O controle não foi executado | Preenchimento obrigatório quando ausente |
+| `failed` | O controle falhou durante execução | Apenas quando houver falha técnica |
+
+### 4.3 Mapping simplificado
+
+| Estado anterior | Estado novo (Nível 1) | Estado novo (Nível 2) |
+|---|---|---|
+| `known` | `known` | — |
+| `unknown` | `unknown` | — |
+| `not_applicable` | `not_applicable` | — |
+| `not_performed` | `unknown` ou `not_applicable` | `not_performed` |
+| `not_measured` | `unknown` | `not_performed` |
+| `not_computed` | `unknown` | `not_performed` |
+| `abstained` | `unknown` | `not_performed` |
+| `failed` | `known` | `failed` |
+
+**Justificativa:** Dois níveis (disponibilidade + execução) reduzem a complexidade cognitiva sem perder rastreabilidade. O verificador offline deve validar que ao menos um estado de cada nível está presente.
+
+---
+
+## 5. Claims da interface — Revisão e alinhamento (REV-05)
+
+### 5.1 Claims a serem eliminados ou substituídos
+
+A interface atual da vertical Jurídico contém os seguintes textos problemáticos:
+
+| Localização | Texto atual | Problema |
+|---|---|---|
+| Título da aba | "Revisor humano pendente" | Confunde curadoria com revisão especializada |
+| Legenda de validação | "Acurácia estimada" | Inferência indevida de acurácia |
+| Indicador de estado | "Validação aprovada" | Confunde literalidade com validade semântica |
+
+### 5.2 Novos claims propostos
+
+| Localização | Novo texto | Justificativa |
+|---|---|---|
+| Título da aba | "Decisão de curadoria" | Reflete a instância decisória correta |
+| Legenda de validação | "Literalidade verificada" | Não infere semântica nem acurácia |
+| Indicador de estado | "Propondo..." + `concordance` | Descrição factual do estado |
+| Aviso jurídico | "Não constitui aconselhamento jurídico" | Mantido conforme ADR-0001 |
+
+### 5.3 Alinhamento com taxonomia
+
+| Claim antigo | Estado do manifesto | Ação |
+|---|---|---|
+| "Acurácia estimada" | `not_measured` | Remover — não se pode estimar o que não foi medido |
+| "Revisor pendente" | `not_performed` (revisão especializada) | Substituir por "Revisão especializada: não aplicável" |
+| "Validação aprovada" | `performed` (literal) + `not_measured` (semântica) | Diferenciar: "Literalidade verificada; validade semântica não medida" |
+
+---
+
 ## Contexto
 
 A ADR-0001 estabelece que a garantia do PANVIEIRA deriva de mecanismos verificáveis do processo. A curadoria do projeto decide divergências, e a revisão especializada externa é uma camada adicional, opcional e contratável, não uma pré-condição de publicação.
@@ -74,16 +202,17 @@ Manifestos e logs locais também podem ser substituídos por quem controla o rep
 
 ## Falhas e valores desconhecidos
 
-O contrato distinguirá pelo menos:
+O contrato distingue dois níveis de estados:
 
-- `known`;
-- `unknown`;
-- `not_applicable`;
-- `not_performed`;
-- `not_measured`;
-- `not_computed`;
-- `abstained`;
-- `failed`.
+### Nível 1 — Disponibilidade
+- `known` — O valor foi identificado e registrado
+- `unknown` — O valor não pode ser determinado
+- `not_applicable` — O controle não se aplica ao contexto
+
+### Nível 2 — Execução
+- `performed` — O controle foi executado com sucesso
+- `not_performed` — O controle não foi executado
+- `failed` — O controle falhou durante execução
 
 Valores ausentes não serão convertidos silenciosamente em classificações substantivas. Falhas de hash, schema, referência ou arquivo serão explícitas no verificador.
 
@@ -191,3 +320,6 @@ Nova infraestrutura ou dependência só será considerada quando:
 ## Implementação
 
 Os requisitos, o design e o backlog propostos ficam em `.kiro/specs/governanca-ia-auditabilidade/`. A aprovação desta ADR não inicia automaticamente tarefas de implementação.
+
+*Documento mantido por Guilherme Gonçalves Machado | Hubstry Deep Tech*
+*Contato: guilhermemachado@hubstry.onmicrosoft.com | www.hubstry.dev*
