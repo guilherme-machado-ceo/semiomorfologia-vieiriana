@@ -209,58 +209,59 @@ class MotorSemantico:
             parametros={"dim": DIM_HASH, "colisoes": "buckets_md5_modulo"},
         )
 
-    def _carregar_denso(
-        self, modelo: Optional[str], revision: Optional[str]
-    ) -> EspacoVetorial:
+    @staticmethod
+    def _validar_diretorio_modelo(modelo: Optional[str]) -> Path:
         if not modelo:
             raise BackendIndisponivel("modelo_local_ausente")
         diretorio = Path(modelo)
-        componentes_necessarios = (diretorio / "modules.json", diretorio / "config.json")
-        if not diretorio.is_dir() or not all(componente.is_file() for componente in componentes_necessarios):
+        componentes = (diretorio / "modules.json", diretorio / "config.json")
+        if not diretorio.is_dir() or not all(componente.is_file() for componente in componentes):
             raise BackendIndisponivel("modelo_local_ausente")
+        return diretorio
 
+    @staticmethod
+    def _obter_carregador_denso() -> Any:
         try:
             from sentence_transformers import SentenceTransformer
         except ImportError as erro:
             raise BackendIndisponivel("pacote_ausente") from erro
-
         try:
             parametros = inspect.signature(SentenceTransformer).parameters
             parametros_encode = inspect.signature(SentenceTransformer.encode).parameters
         except (TypeError, ValueError, AttributeError) as erro:
             raise BackendIndisponivel("contrato_offline_nao_demonstrado") from erro
-        if (
-            "local_files_only" not in parametros
-            or "trust_remote_code" not in parametros
-            or "normalize_embeddings" not in parametros_encode
-        ):
+        if not {
+            "local_files_only",
+            "trust_remote_code",
+        }.issubset(parametros) or "normalize_embeddings" not in parametros_encode:
             raise BackendIndisponivel("contrato_offline_nao_demonstrado")
+        return SentenceTransformer
 
+    @staticmethod
+    def _carregar_modelo_local(carregador: Any, diretorio: Path) -> Tuple[Any, int, str]:
         try:
             fingerprint = fingerprint_artefato_local(diretorio)
-            modelo_carregado = SentenceTransformer(
-                str(diretorio), local_files_only=True, trust_remote_code=False
-            )
-            dimensao = modelo_carregado.get_sentence_embedding_dimension()
+            modelo = carregador(str(diretorio), local_files_only=True, trust_remote_code=False)
+            dimensao = modelo.get_sentence_embedding_dimension()
             fingerprint_final = fingerprint_artefato_local(diretorio)
-            if fingerprint != fingerprint_final:
-                raise BackendIndisponivel("falha_carregamento")
-        except BackendIndisponivel:
-            raise
         except Exception as erro:
             raise BackendIndisponivel("falha_carregamento") from erro
-
+        if fingerprint != fingerprint_final:
+            raise BackendIndisponivel("falha_carregamento")
         if isinstance(dimensao, bool) or not isinstance(dimensao, int) or dimensao <= 0:
             raise BackendIndisponivel("falha_carregamento")
+        return modelo, dimensao, fingerprint_final
 
-        self.modelo = modelo_carregado
-        self._nivel = 3
+    @staticmethod
+    def _criar_espaco_denso(
+        dimensao: int, revision: Optional[str], fingerprint: str
+    ) -> EspacoVetorial:
         return EspacoVetorial(
             type="semantico",
             modalidade="embedding_denso",
             model_id=None,
             revision=revision,
-            artefato_fingerprint=fingerprint_final,
+            artefato_fingerprint=fingerprint,
             dim=dimensao,
             normalizacao="l2",
             tokenizador="artefato_local",
@@ -268,6 +269,16 @@ class MotorSemantico:
             versao_representacao="sentence_transformer/local/v1",
             parametros={"local_files_only": True, "trust_remote_code": False},
         )
+
+    def _carregar_denso(
+        self, modelo: Optional[str], revision: Optional[str]
+    ) -> EspacoVetorial:
+        diretorio = self._validar_diretorio_modelo(modelo)
+        carregador = self._obter_carregador_denso()
+        modelo_carregado, dimensao, fingerprint = self._carregar_modelo_local(carregador, diretorio)
+        self.modelo = modelo_carregado
+        self._nivel = 3
+        return self._criar_espaco_denso(dimensao, revision, fingerprint)
 
     @property
     def nivel(self) -> int:
