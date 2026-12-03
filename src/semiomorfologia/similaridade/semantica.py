@@ -395,42 +395,51 @@ class MotorSemantico:
             raise ValueError("vetores externos exigem VetorIdentificado")
         return self._comparar_identificados(esquerdo, direito)
 
+    def _resultado_textual_detalhado(
+        self, esquerdo: str, direito: str
+    ) -> ResultadoSimilaridade:
+        if not esquerdo or not direito:
+            return ResultadoSimilaridade(None, "not_applicable", "texto vazio", None, None)
+        try:
+            vetor_esquerdo = self.vetorizar_identificado(esquerdo)
+            vetor_direito = self.vetorizar_identificado(direito)
+        except Exception as erro:
+            return ResultadoSimilaridade(None, "failed", str(erro), self._espaco, self._espaco)
+        if vetor_esquerdo is None or vetor_direito is None:
+            return ResultadoSimilaridade(
+                None, "not_applicable", MENSAGEM_SEM_TOKENS, self._espaco, self._espaco
+            )
+        return self._resultado_vetorial_detalhado(vetor_esquerdo, vetor_direito)
+
+    @staticmethod
+    def _resultado_erro_vetorial(
+        erro: Exception, esquerdo: VetorIdentificado, direito: VetorIdentificado
+    ) -> ResultadoSimilaridade:
+        estado = "not_applicable" if isinstance(erro, _ComparacaoNaoAplicavel) else "failed"
+        return ResultadoSimilaridade(None, estado, str(erro), esquerdo.espaco, direito.espaco)
+
+    def _resultado_vetorial_detalhado(
+        self, esquerdo: VetorIdentificado, direito: VetorIdentificado
+    ) -> ResultadoSimilaridade:
+        try:
+            valor = self._comparar_identificados(esquerdo, direito)
+        except Exception as erro:
+            return self._resultado_erro_vetorial(erro, esquerdo, direito)
+        return ResultadoSimilaridade(valor, "known", None, esquerdo.espaco, direito.espaco)
+
     def similaridade_detalhada(
         self, esquerdo: Any, direito: Any
     ) -> ResultadoSimilaridade:
         """Compara textos ou vetores identificados, retornando estado explícito."""
         if esquerdo is None or direito is None:
             return ResultadoSimilaridade(None, "unknown", "entrada ausente", None, None)
-
         if isinstance(esquerdo, str) and isinstance(direito, str):
-            if not esquerdo or not direito:
-                return ResultadoSimilaridade(None, "not_applicable", "texto vazio", None, None)
-            try:
-                vetor_esquerdo = self.vetorizar_identificado(esquerdo)
-                vetor_direito = self.vetorizar_identificado(direito)
-            except Exception as erro:
-                return ResultadoSimilaridade(None, "failed", str(erro), self._espaco, self._espaco)
-            if vetor_esquerdo is None or vetor_direito is None:
-                return ResultadoSimilaridade(
-                    None, "not_applicable", MENSAGEM_SEM_TOKENS, self._espaco, self._espaco
-                )
-            return self.similaridade_detalhada(vetor_esquerdo, vetor_direito)
-
-        if not isinstance(esquerdo, VetorIdentificado) or not isinstance(direito, VetorIdentificado):
-            return ResultadoSimilaridade(
-                None, "not_applicable", "vetores externos exigem identidade", None, None
-            )
-        try:
-            valor = self._comparar_identificados(esquerdo, direito)
-        except _ComparacaoNaoAplicavel as erro:
-            return ResultadoSimilaridade(
-                None, "not_applicable", str(erro), esquerdo.espaco, direito.espaco
-            )
-        except _ValoresInvalidos as erro:
-            return ResultadoSimilaridade(None, "failed", str(erro), esquerdo.espaco, direito.espaco)
-        except Exception as erro:
-            return ResultadoSimilaridade(None, "failed", str(erro), esquerdo.espaco, direito.espaco)
-        return ResultadoSimilaridade(valor, "known", None, esquerdo.espaco, direito.espaco)
+            return self._resultado_textual_detalhado(esquerdo, direito)
+        if isinstance(esquerdo, VetorIdentificado) and isinstance(direito, VetorIdentificado):
+            return self._resultado_vetorial_detalhado(esquerdo, direito)
+        return ResultadoSimilaridade(
+            None, "not_applicable", "vetores externos exigem identidade", None, None
+        )
 
     def similaridade(self, t1: str, t2: str) -> float:
         """Contrato legado: retorna escore ou lança ``ValueError`` quando inválido."""
