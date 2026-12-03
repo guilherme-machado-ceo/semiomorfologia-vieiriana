@@ -69,3 +69,28 @@ D1–D13 foram aplicadas: um único PR; adaptador restrito de `sha256_confere`; 
 ## Regeneração e rollback
 
 O comando executado foi `python scripts/gerar_obrigacoes.py` (duas vezes, sob as mesmas entradas). SHA-256 anterior: `45715d2df0344986e623e871ede011f250187ff0cc4e92cd35dd6d9f750f604c` (28.460 bytes). SHA-256 posterior: `b15d258d36a722d959387e3e045d5a4ebc2ae06e0ae47b1a57dc28b4a9fbdfe6` (30.054 bytes). As duas gerações produziram o mesmo SHA posterior. A comparação estrutural preservou os 34 IDs, as chaves legadas e as classificações substantivas; introduziu somente `classe_origem` nos registros e `coletado_em_origem` em `fonte`. Rollback: reverter o único commit de cada frente ou o PR inteiro antes do merge; não há migração, infraestrutura ou dado-fonte alterado.
+
+### Cobertura detalhada da matriz comercial
+
+| ID | Localização | Claim publicado | Evidência, limite e estado |
+|---|---|---|---|
+| COM-10 | Hero, título | Inteligência documental com rastreabilidade estrutural | Registros de fontes e estrutura; não afirma auditabilidade integral (`known`). |
+| COM-11 | Hero, subtítulo | Pesquisa, organização documental, inteligência regulatória e governança de IA | Linhas de aplicação experimentais; não promete produto consolidado (`known`). |
+| COM-12 | Hero, descrição | Tecnologia experimental da Hubstry Deep Tech | Demonstração e repositório públicos; sem maturidade empresarial alegada (`known`). |
+| COM-13 | Hero, CTA | Explorar a demonstração | URL canônica `https://panvieira.hubstry.dev/` (`known`). |
+| COM-14 | Hero e interface, CTA | Conversar sobre um projeto-piloto | Perfil LinkedIn autorizado; não afirma conversa direta (`known`). |
+| COM-15 | Hero, CTA | Conhecer a pesquisa | DOI Zenodo versionado (`known`). |
+| COM-16 | Tese | Distinção entre propostas geradas por IA e evidências verificadas | Limites REV-05; evidência independente futura (`known`). |
+| COM-17 | Oferta | Projetos-piloto e POCs de escopo delimitado | Copy condicional, sem preço, SLA, resultado ou integração prometidos (`known`). |
+| COM-18 | Corpus | Aplicação experimental em Humanidades | Corpus vieiriano disponível; sem validação científica independente concluída (`known`). |
+| COM-19 | Corpus | PANVIEIRA Regulatory Intelligence | Recorte LGPD 37–51 e propostas associadas a fontes; sem parecer, inventário completo ou conformidade (`known`). |
+| COM-20 | Arquitetura | PANVIEIRA AI Governance | Frente de desenvolvimento aplicado; manifestos, verificador e evidence packs futuros (`not_evaluated`). |
+| COM-21 | Arquitetura | G/S/C, EXPAND, CONTRACT, fontes, propostas e curadoria registrada | Capacidades e registros existentes; não garante ausência universal de falhas (`known`). |
+| COM-22 | Pseudocódigo | Ilustração conceitual | Bloco identificado como não executado (`known`). |
+| COM-23 | Quântica | Q-PANVIEIRA e H-PANVIEIRA como investigação científica | Sem vantagem quântica ou produto empresarial validado (`not_evaluated`). |
+| COM-24 | Interface | Demonstração experimental de inteligência documental | Interface e dados públicos; estados e limitações visíveis (`known`). |
+| COM-25 | Interface Jurídico | Ferramenta de apoio à leitura | Aviso canônico; não constitui aconselhamento jurídico (`known`). |
+| COM-26 | SEO institucional | Title, description, canonical e Open Graph autorizados | URLs absolutas e imagem institucional existente; card não inspecionado no provedor (`known`, inspeção visual bloqueada). |
+| COM-27 | SEO interface | Title, description, canonical e Open Graph autorizados | URLs absolutas e imagem existente; card não inspecionado no provedor (`known`, inspeção visual bloqueada). |
+| COM-28 | Navegação recíproca | Landing → interface e interface → landing | Links estáticos testados; produção pós-merge pendente (`known`). |
+| COM-29 | Analogias | Exclusão da oferta comercial | Gate científico preservado (`known`). |
