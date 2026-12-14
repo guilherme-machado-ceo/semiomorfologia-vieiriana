@@ -117,6 +117,17 @@ class MapReduceEngine:
         return parciais, falhas
 
     @staticmethod
+    def _validar_pares(pares: object) -> List[Tuple[str, str]]:
+        """Exige uma sequência de pares (Sᵢ, Cᵢ); rejeita cadeias isoladas (SPEC §2.2)."""
+        if isinstance(pares, (str, bytes)):
+            raise ValueError("pares deve ser uma sequência de pares (Sᵢ, Cᵢ), não uma cadeia")
+        lista = list(pares)
+        invalidos = [p for p in lista if not (isinstance(p, (tuple, list)) and len(p) == 2)]
+        if invalidos:
+            raise ValueError(f"par inválido: {invalidos[0]!r}")
+        return [tuple(p) for p in lista]
+
+    @staticmethod
     def _lancar_falhas(
         falhas: List[FalhaExpansao], parciais: List[Optional[str]]
     ) -> None:
@@ -141,6 +152,7 @@ class MapReduceEngine:
         """
         if not isinstance(g, str) or not g.strip():
             raise ValueError("G deve ser uma cadeia não vazia (Definição 1)")
+        pares = self._validar_pares(pares)
         workers = n_workers or self.n_workers
         if workers <= 1 or len(pares) <= 1:
             parciais, falhas = self._expandir_sequencialmente(g, pares)

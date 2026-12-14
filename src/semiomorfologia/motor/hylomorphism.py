@@ -15,6 +15,7 @@ from typing import Any, Callable, Dict, List, Optional, Sequence, Tuple
 
 from .invariante import extrair_invariante
 from .mapreduce_engine import MapReduceEngine
+from .circularidade import diagnosticar_identificacao
 from .operadores import (
     IDENTIFICADO,
     InvarianteAmbiguo,
@@ -24,7 +25,6 @@ from .operadores import (
     Restricao,
     abstract as abstract_formal,
     contract_texto,
-    diagnosticar_identificacao,
     serialize,
 )
 
@@ -66,7 +66,7 @@ class HylomorphismEngine:
         if not isinstance(g, str) or not g.strip():
             raise ValueError("G deve ser uma cadeia não vazia (Definição 1)")
         engine = MapReduceEngine(compor=self.compor, n_workers=1)
-        parciais, falhas = engine._expandir_sequencialmente(g, list(pares))
+        parciais, falhas = engine._expandir_sequencialmente(g, MapReduceEngine._validar_pares(pares))
         if falhas:
             engine._lancar_falhas(falhas, parciais)
         return [instancia for instancia in parciais if instancia is not None]
@@ -82,7 +82,7 @@ class HylomorphismEngine:
 
     def fold_detalhado(self, instancias: Sequence[str]) -> ResultadoInvariante:
         """CONTRACT com estado, candidatos e diferenciadores preservados."""
-        return contract_texto(list(instancias))
+        return contract_texto(instancias)
 
     def abstract(self, instancias: List[str]) -> str:
         """
@@ -102,7 +102,7 @@ class HylomorphismEngine:
     def abstract_detalhado(self, instancias: Sequence[str],
                            P: Sequence[Restricao] = ()) -> ResultadoAbstract:
         """ABSTRACT com filtragem por 𝒫 e realização de G por instância."""
-        return abstract_formal(list(instancias), P)
+        return abstract_formal(instancias, P)
 
     def hylomorphism(self, g: str, pares: List[Tuple[str, str]]) -> Dict[str, Any]:
         """
@@ -116,6 +116,7 @@ class HylomorphismEngine:
             'n_instancias', 'estado', 'motivo', 'candidatos', 'diferenciadores'
             e 'diagnostico' (condições necessárias de recuperação exata).
         """
+        pares = MapReduceEngine._validar_pares(pares)
         if not pares:
             raise ValueError("o hylomorfismo requer ao menos um par (Sᵢ, Cᵢ)")
         instancias = self.unfold(g, pares)
@@ -133,6 +134,7 @@ class HylomorphismEngine:
             candidatos, diferenciadores = detalhe.candidatos, detalhe.diferenciadores
 
         identificado = estado in (IDENTIFICADO, "reducao_externa") and bool(g_recuperado)
+        diagnostico = diagnosticar_identificacao(g, pares)
         resultado = {
             'G_original': g,
             'instancias': instancias,
@@ -144,7 +146,9 @@ class HylomorphismEngine:
             'candidatos': list(candidatos),
             'diferenciadores': [list(p) for p in diferenciadores],
             'serie_criterio': serie.criterio,
-            'diagnostico': diagnosticar_identificacao(g, pares),
+            'diagnostico': diagnostico,
+            # A recuperação exata só é garantida sob a condição suficiente A (SPEC §5.3).
+            'garantia_exata': diagnostico['condicao_suficiente_A'],
         }
 
         self._historico.append(resultado)
