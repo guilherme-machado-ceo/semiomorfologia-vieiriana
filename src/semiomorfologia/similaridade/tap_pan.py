@@ -235,50 +235,52 @@ class TAPPAN:
         registra evidência insuficiente; a estatística continua disponível
         como diagnóstico.
         """
-        tab = Counter(zip(S_labels, C_labels))
+        matriz = self._contingencia(S_labels, C_labels)
+        self._qui_quadrado(matriz, resultado)
+        resultado.etapa2_info_mutua = self._informacao_mutua_normalizada(matriz)
+
+    @staticmethod
+    def _contingencia(S_labels: List[str], C_labels: List[str]) -> np.ndarray:
         todos_S = sorted(set(S_labels))
         todos_C = sorted(set(C_labels))
-
         matriz = np.zeros((len(todos_S), len(todos_C)))
-        for (s, c), count in tab.items():
+        for (s, c), count in Counter(zip(S_labels, C_labels)).items():
             matriz[todos_S.index(s), todos_C.index(c)] = count
+        return matriz
 
-        if matriz.shape[0] >= 2 and matriz.shape[1] >= 2:
-            chi2, p, dof, expected = stats.chi2_contingency(matriz)
-            resultado.etapa2_chi2 = float(chi2)
-            resultado.etapa2_p_valor = float(p)
-            valido = expected.min() >= 1 and float(np.mean(expected < 5)) <= 0.2
-            if not valido:
-                resultado.etapa2_estado = INSUFICIENTE
-                resultado.etapa2_motivo = (
-                    "aproximação do qui-quadrado inválida (regra de Cochran): "
-                    f"menor frequência esperada {expected.min():.3f}")
-            else:
-                resultado.etapa2_estado = SATISFEITA if p > self.alpha else NAO_SATISFEITA
-                resultado.etapa2_motivo = f"p = {p:.4f}; α = {self.alpha}"
-        else:
+    def _qui_quadrado(self, matriz: np.ndarray, resultado: ResultadoTAPPAN) -> None:
+        if matriz.shape[0] < 2 or matriz.shape[1] < 2:
             resultado.etapa2_estado = INSUFICIENTE
             resultado.etapa2_motivo = "S ou C com uma única categoria; independência não testável"
+            return
+        chi2, p, dof, expected = stats.chi2_contingency(matriz)
+        resultado.etapa2_chi2 = float(chi2)
+        resultado.etapa2_p_valor = float(p)
+        if expected.min() < 1 or float(np.mean(expected < 5)) > 0.2:
+            resultado.etapa2_estado = INSUFICIENTE
+            resultado.etapa2_motivo = (
+                "aproximação do qui-quadrado inválida (regra de Cochran): "
+                f"menor frequência esperada {expected.min():.3f}")
+            return
+        resultado.etapa2_estado = SATISFEITA if p > self.alpha else NAO_SATISFEITA
+        resultado.etapa2_motivo = f"p = {p:.4f}; α = {self.alpha}"
 
-        # Informação mútua (normalizada por H(S) + H(C)), diagnóstico
+    @staticmethod
+    def _entropia(marginais: np.ndarray) -> float:
+        q = marginais[marginais > 0]
+        return float(-np.sum(q * np.log2(q)))
+
+    def _informacao_mutua_normalizada(self, matriz: np.ndarray) -> float:
+        """I(S; C) / (H(S) + H(C)), diagnóstico."""
         total = matriz.sum()
-        if total > 0:
-            mi = 0.0
-            for i in range(len(todos_S)):
-                for j in range(len(todos_C)):
-                    pxy = matriz[i, j] / total
-                    px = matriz[i, :].sum() / total
-                    py = matriz[:, j].sum() / total
-                    if pxy > 0:
-                        mi += pxy * np.log2(pxy / (px * py))
-            h_s = -sum((matriz[i, :].sum()/total) * np.log2(matriz[i, :].sum()/total)
-                       for i in range(len(todos_S)) if matriz[i, :].sum() > 0)
-            h_c = -sum((matriz[:, j].sum()/total) * np.log2(matriz[:, j].sum()/total)
-                       for j in range(len(todos_C)) if matriz[:, j].sum() > 0)
-            denom = h_s + h_c if (h_s + h_c) > 0 else 1
-            resultado.etapa2_info_mutua = float(mi / denom)
-        else:
-            resultado.etapa2_info_mutua = 0.0
+        if total <= 0:
+            return 0.0
+        pxy = matriz / total
+        px, py = pxy.sum(axis=1), pxy.sum(axis=0)
+        nz = pxy > 0
+        mi = float(np.sum(pxy[nz] * np.log2(pxy[nz] / np.outer(px, py)[nz])))
+        denom = self._entropia(px) + self._entropia(py)
+        return float(mi / denom) if denom > 0 else 0.0
 
     def _etapa3_validacao_cruzada(self, instancias: List[str], S_labels: List[str],
                                    C_labels: List[str], embeddings: np.ndarray,

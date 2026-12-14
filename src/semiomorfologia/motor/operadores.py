@@ -281,39 +281,63 @@ def _decompor(texto: str, fator: Tuple[str, ...], normalizacao: str) -> Decompos
                         " ".join(sup[p + m:]), 1)
 
 
-def _identificar(instancias: Sequence[str], normalizacao: str,
-                 criterio: Optional[str], exigir_variacao_S: bool = True
-                 ) -> ResultadoInvariante:
+def _validar_identificacao(instancias: Sequence[str], normalizacao: str,
+                           criterio: Optional[str]) -> None:
     _validar_normalizacao(normalizacao)
     _validar_textos(instancias)
     if criterio not in (None, "medial"):
         raise ErroOperador(f"critério de desempate desconhecido: {criterio!r}")
+
+
+def _pre_condicoes(seqs: List[List[str]]) -> Optional[Tuple[str, str]]:
+    """Estado e motivo quando a entrada não admite identificação (Prop. 3)."""
+    if len(seqs) < 2:
+        return NAO_IDENTIFICAVEL, "menos de duas instâncias (Proposição 3)"
+    if any(not s for s in seqs):
+        return SEM_INVARIANTE, "instância sem tokens"
+    if len({tuple(s) for s in seqs}) == 1:
+        return NAO_IDENTIFICAVEL, "instâncias idênticas (Proposição 3)"
+    return None
+
+
+def _motivo_sem_candidatos(seqs: List[List[str]], exigir_variacao_S: bool) -> str:
+    if exigir_variacao_S and _candidatos(seqs, False):
+        return ("há fatores comuns internos, mas todos induzem Sᵢ constantes "
+                "(Definição 2); ver exigir_variacao_S")
+    return "nenhum fator comum elegível como G"
+
+
+def _escolher(seqs: List[List[str]], cands: List[Tuple[str, ...]], criterio: Optional[str]
+              ) -> Tuple[Optional[Tuple[str, ...]], Optional[str]]:
+    """Candidato único, ou o desempate declarado; (None, None) se ambíguo."""
+    if len(cands) == 1:
+        return cands[0], None
+    if criterio != "medial":
+        return None, None
+    escolhido = _desempate_medial(seqs, cands)
+    return escolhido, ("medial" if escolhido is not None else None)
+
+
+def _identificar(instancias: Sequence[str], normalizacao: str,
+                 criterio: Optional[str], exigir_variacao_S: bool = True
+                 ) -> ResultadoInvariante:
+    _validar_identificacao(instancias, normalizacao, criterio)
     n = len(instancias)
 
     def resultado(estado, g=None, cands=(), motivo="", decs=(), crit=None):
         return ResultadoInvariante(estado, g, tuple(cands), motivo, n, normalizacao,
                                    tuple(decs), crit)
 
-    if n < 2:
-        return resultado(NAO_IDENTIFICAVEL, motivo="menos de duas instâncias (Proposição 3)")
     seqs = [_chaves(e, normalizacao) for e in instancias]
-    if any(not s for s in seqs):
-        return resultado(SEM_INVARIANTE, motivo="instância sem tokens")
-    if len({tuple(s) for s in seqs}) == 1:
-        return resultado(NAO_IDENTIFICAVEL, motivo="instâncias idênticas (Proposição 3)")
+    falha = _pre_condicoes(seqs)
+    if falha:
+        return resultado(falha[0], motivo=falha[1])
 
     cands = _candidatos(seqs, exigir_variacao_S)
-    textos = [" ".join(c) for c in cands]
     if not cands:
-        if exigir_variacao_S and _candidatos(seqs, False):
-            return resultado(SEM_INVARIANTE, motivo=(
-                "há fatores comuns internos, mas todos induzem Sᵢ constantes "
-                "(Definição 2); ver exigir_variacao_S"))
-        return resultado(SEM_INVARIANTE, motivo="nenhum fator comum elegível como G")
-    escolhido, crit = (cands[0], None) if len(cands) == 1 else (None, None)
-    if escolhido is None and criterio == "medial":
-        escolhido = _desempate_medial(seqs, cands)
-        crit = "medial" if escolhido is not None else None
+        return resultado(SEM_INVARIANTE, motivo=_motivo_sem_candidatos(seqs, exigir_variacao_S))
+    textos = [" ".join(c) for c in cands]
+    escolhido, crit = _escolher(seqs, cands, criterio)
     if escolhido is None:
         return resultado(AMBIGUO, cands=textos,
                          motivo=f"{len(cands)} candidatos maximais; a Definição 1 exige G único")

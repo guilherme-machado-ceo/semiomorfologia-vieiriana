@@ -58,11 +58,15 @@ def _classificar(g_anotado, g_obtido, estado):
     return "sem_contencao"
 
 
+def _tem_posicoes(ramo):
+    return all(ramo[k] for k in ("S_pos", "C_pos", "G_pos"))
+
+
 def _segmentos_literais(anotacao, texto):
     ramos = anotacao["ramos"]
     if any(r["G_elidido"] for r in ramos):
         return None, "elisao"
-    if not all(r["S_pos"] and r["C_pos"] and r["G_pos"] for r in ramos):
+    if not all(_tem_posicoes(r) for r in ramos):
         return None, "posicao_ausente"
     segmentos = []
     for r in ramos:
