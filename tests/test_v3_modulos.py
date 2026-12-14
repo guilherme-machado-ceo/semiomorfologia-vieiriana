@@ -39,8 +39,10 @@ class TestTAPPAN:
         assert resultado.etapa3_erro_medio is not None
         assert resultado.etapa4_aic_pan is not None
         assert resultado.estado in ("aderente", "nao_aderente", "evidencia_insuficiente")
-        # Com n = 4 as etapas 2 e 4 não têm amostra suficiente; não há escore global.
-        assert resultado.estado == "evidencia_insuficiente"
+        # Com n = 4 a etapa 2 não tem amostra suficiente (regra de Cochran), então não há
+        # escore global; a etapa 4 (N = n·d) pode emitir veredito, e o global não é "aderente".
+        assert resultado.etapa2_estado == "evidencia_insuficiente"
+        assert resultado.estado in ("nao_aderente", "evidencia_insuficiente")
         assert resultado.aderencia_global is None
         assert isinstance(resultado.aderencia, bool)
 

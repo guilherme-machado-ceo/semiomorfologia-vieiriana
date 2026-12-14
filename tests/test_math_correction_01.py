@@ -359,8 +359,8 @@ def test_etapa4_exige_AIC_e_BIC_contra_todos_os_nulos(nulos, esperado):
 
 def test_etapa4_amostra_insuficiente():
     from semiomorfologia.similaridade.tap_pan import TAPPAN, ResultadoTAPPAN
-    r = ResultadoTAPPAN()  # N = n·d = 20 <= k_PAN + 1 = 22
-    TAPPAN()._etapa4_benchmark(["x"], np.random.RandomState(0).normal(size=(1, 20)), r)
+    r = ResultadoTAPPAN()  # N = n·d = 4 <= k_PAN + 1 = 4, resíduo não nulo
+    TAPPAN()._etapa4_benchmark(["x"] * 2, np.array([[1.0, 2.0], [3.0, 5.0]]), r)
     assert r.etapa4_estado == "evidencia_insuficiente"
     assert r.etapa4_aic_pan is not None  # estatística preservada como diagnóstico
 
