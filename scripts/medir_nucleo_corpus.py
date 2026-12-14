@@ -1,29 +1,38 @@
 """
-Mede o comportamento de CONTRACT/EXPAND do núcleo sobre o corpus anotado.
+Mede o comportamento dos operadores do núcleo sobre o corpus anotado.
 
 Uso:
-    python scripts/medir_nucleo_corpus.py [--normalizacao exata|casefold]
+    python scripts/medir_nucleo_corpus.py [--saida ARQUIVO.json] [--controles]
 
-Somente leitura. Lê ``src/semiomorfologia/web/dados/concordancia.json`` e
-escreve um resumo JSON em stdout. Nada é gravado em disco.
+Somente leitura: lê ``src/semiomorfologia/web/dados/concordancia.json`` e
+escreve um resumo JSON em stdout (ou em ``--saida``). Executado no CI
+remoto, que publica o resultado como artifact.
 
 Para cada ocorrência usa a anotação do Claude ou, na ausência dela, a do
 Gemini. As anotações são propostas de modelos, não conjunto-ouro: as taxas
-medem a relação entre o operador e essas propostas, não acurácia.
+medem a relação entre os operadores e essas propostas, não acurácia.
 
-Duas medições independentes:
+Comparação com o G anotado (REV-10), em categorias disjuntas:
+* ``igual_literal``: mesma sequência de tokens, sem alteração de caixa;
+* ``igual_normalizado``: igual só após casefold e remoção de pontuação de borda;
+* ``contido_literal`` / ``contido_normalizado``: o G anotado ocorre como
+  subsequência contígua de tokens do G obtido;
+* ``sem_contencao``; ou o estado não identificado do operador.
 
-* circularidade — ``HylomorphismEngine().hylomorphism(G, [(S, C), ...])``:
-  EXPAND reconstrói as instâncias a partir do G anotado; CONTRACT recebe só
-  as cadeias serializadas.
-* CONTRACT literal — sem reconstrução: cada ramo é o trecho do parágrafo que
-  vai da primeira à última posição anotada de S, G e C. Aplicável apenas
-  quando todos os ramos têm G explícito e as três posições.
+Medições (REV-11):
+* ``um_ciclo``: recuperação em um ciclo, CONTRACT(SERIALIZE(EXPAND(G)));
+* ``iterativa``: circularidade iterativa (até 3 ciclos), com desfecho;
+* ``contract_literal_exata`` e ``contract_literal_casefold``: CONTRACT sobre os
+  trechos do parágrafo, sem reconstrução, aplicável quando todos os ramos têm
+  G explícito e as posições de S, G e C.
 """
 import argparse
+from dataclasses import asdict
 import hashlib
 import json
 import pathlib
+import platform
+import string
 import sys
 import time
 from collections import Counter
@@ -31,30 +40,38 @@ from collections import Counter
 RAIZ = pathlib.Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(RAIZ / "src"))
 
-from semiomorfologia.motor.hylomorphism import HylomorphismEngine  # noqa: E402
-
-try:  # núcleo corrigido (PANV-MATH-CORRECTION-01)
-    from semiomorfologia.motor.operadores import contract_texto
-except ImportError:  # núcleo anterior
-    contract_texto = None
-    from semiomorfologia.motor.invariante import extrair_invariante
+from semiomorfologia.motor.circularidade import ConfigCircularidade, circularidade  # noqa: E402
+from semiomorfologia.motor.operadores import ErroOperador, Politica, contract_texto  # noqa: E402
 
 DADOS = RAIZ / "src" / "semiomorfologia" / "web" / "dados" / "concordancia.json"
+_PONTUACAO = string.punctuation + "«»“”‘’…—–¿¡"
 
 
-def _norm(texto):
-    return " " + " ".join(texto.casefold().split()) + " "
+def _literal(texto):
+    return texto.split()
 
 
-def _classificar(g_anotado, g_obtido, estado):
-    if estado not in (None, "identificado"):
+def _normalizado(texto):
+    return [k for k in (t.strip(_PONTUACAO).casefold() for t in texto.split()) if k]
+
+
+def _contem(maior, menor):
+    m = len(menor)
+    return m > 0 and any(maior[i:i + m] == menor for i in range(len(maior) - m + 1))
+
+
+def classificar(g_anotado, g_obtido, estado):
+    """Categoria disjunta da comparação entre o G obtido e o anotado."""
+    if estado != "identificado":
         return estado
-    if not g_obtido:
-        return "vazio"
-    if _norm(g_obtido) == _norm(g_anotado):
-        return "igual"
-    if _norm(g_anotado) in _norm(g_obtido):
-        return "contido_sem_igualdade"
+    if _literal(g_obtido) == _literal(g_anotado):
+        return "igual_literal"
+    if _normalizado(g_obtido) == _normalizado(g_anotado):
+        return "igual_normalizado"
+    if _contem(_literal(g_obtido), _literal(g_anotado)):
+        return "contido_literal"
+    if _contem(_normalizado(g_obtido), _normalizado(g_anotado)):
+        return "contido_normalizado"
     return "sem_contencao"
 
 
@@ -62,7 +79,7 @@ def _tem_posicoes(ramo):
     return all(ramo[k] for k in ("S_pos", "C_pos", "G_pos"))
 
 
-def _segmentos_literais(anotacao, texto):
+def segmentos_literais(anotacao, texto):
     ramos = anotacao["ramos"]
     if any(r["G_elidido"] for r in ramos):
         return None, "elisao"
@@ -76,71 +93,110 @@ def _segmentos_literais(anotacao, texto):
     return segmentos, None
 
 
-def _contract_literal(segmentos, normalizacao):
-    if contract_texto is not None:
-        r = contract_texto(segmentos, normalizacao=normalizacao)
-        return r.G or "", r.estado
-    return extrair_invariante(segmentos), None
+def _registrar(contagens, exemplos, chave, classe, oid):
+    contagens[chave][classe] += 1
+    exemplos.setdefault(f"{chave}:{classe}", oid)
 
 
-def medir(normalizacao="exata"):
+def _medir_ocorrencia(o, paragrafos, contagens, exemplos, erros):
+    a = o["anotacoes"].get("claude") or o["anotacoes"].get("gemini")
+    texto = paragrafos[o["paragrafo_id"]]
+    texto = texto if isinstance(texto, str) else texto["texto"]
+    pares = [(r["S"], r["C"]) for r in a["ramos"]]
+    try:
+        c = circularidade(a["G"], pares, ConfigCircularidade(max_iter=3))
+        primeiro = c.iteracoes[0]
+        _registrar(contagens, exemplos, "um_ciclo",
+                   classificar(a["G"], primeiro.G or "", primeiro.estado), o["id"])
+        _registrar(contagens, exemplos, "iterativa", c.estado, o["id"])
+        contagens["garantia_A"][str(c.garantia_exata)] += 1
+    except ErroOperador as exc:  # entrada fora do domínio de EXPAND (ex.: S ou C vazio)
+        contagens["um_ciclo"]["fora_do_dominio"] += 1
+        contagens["iterativa"]["fora_do_dominio"] += 1
+        erros.append({"id": o["id"], "medicao": "dominio", "mensagem": str(exc)})
+    except Exception as exc:  # registrado, nunca convertido em resultado
+        contagens["um_ciclo"]["erro"] += 1
+        erros.append({"id": o["id"], "medicao": "circularidade", "tipo": type(exc).__name__,
+                      "mensagem": str(exc)})
+    segmentos, motivo = segmentos_literais(a, texto)
+    if segmentos is None:
+        contagens["literal_nao_aplicavel"][motivo] += 1
+        return
+    for norm in ("exata", "casefold"):
+        r = contract_texto(segmentos, normalizacao=norm)
+        _registrar(contagens, exemplos, f"contract_literal_{norm}",
+                   classificar(a["G"], r.G or "", r.estado), o["id"])
+
+
+def medir():
     bruto = DADOS.read_bytes()
     dados = json.loads(bruto.decode("utf-8"))
-    paragrafos = dados["paragrafos"]
-
-    circ, lit, nao_aplic = Counter(), Counter(), Counter()
-    exemplos = {}
-    erros = []
+    contagens = {k: Counter() for k in ("um_ciclo", "iterativa", "garantia_A",
+                                         "contract_literal_exata", "contract_literal_casefold",
+                                         "literal_nao_aplicavel")}
+    exemplos, erros = {}, []
     inicio = time.perf_counter()
     for o in dados["ocorrencias"]:
-        a = o["anotacoes"].get("claude") or o["anotacoes"].get("gemini")
-        texto = paragrafos[o["paragrafo_id"]]
-        texto = texto if isinstance(texto, str) else texto["texto"]
-        pares = [(r["S"], r["C"]) for r in a["ramos"]]
-        try:
-            hy = HylomorphismEngine().hylomorphism(a["G"], pares)
-            classe = _classificar(a["G"], hy["G_recuperado"], hy.get("estado"))
-        except Exception as exc:  # registrado, nunca convertido em resultado
-            classe = "erro"
-            erros.append({"id": o["id"], "medicao": "circularidade",
-                          "tipo": type(exc).__name__, "mensagem": str(exc)})
-        circ[classe] += 1
-        exemplos.setdefault("circ:" + classe, o["id"])
-
-        segmentos, motivo = _segmentos_literais(a, texto)
-        if segmentos is None:
-            nao_aplic[motivo] += 1
-            continue
-        try:
-            g, estado = _contract_literal(segmentos, normalizacao)
-            classe = _classificar(a["G"], g, estado)
-        except Exception as exc:
-            classe = "erro:" + type(exc).__name__
-            erros.append({"id": o["id"], "medicao": "literal",
-                          "tipo": type(exc).__name__, "mensagem": str(exc)})
-        lit[classe] += 1
-        exemplos.setdefault("lit:" + classe, o["id"])
+        _medir_ocorrencia(o, dados["paragrafos"], contagens, exemplos, erros)
     duracao = time.perf_counter() - inicio
-
     return {
-        "entrada": {"arquivo": str(DADOS.relative_to(RAIZ)).replace("\\", "/"),
-                    "sha256": hashlib.sha256(bruto).hexdigest()},
-        "nucleo": "corrigido" if contract_texto is not None else "anterior",
-        "normalizacao": normalizacao if contract_texto is not None else "exata (implícita)",
+        "entrada": {"arquivo": "src/semiomorfologia/web/dados/concordancia.json",
+                    "sha256_bytes_lidos": hashlib.sha256(bruto).hexdigest(),
+                    "sha256_lf": hashlib.sha256(bruto.replace(b"\r\n", b"\n")).hexdigest()},
+        "politica_padrao": asdict(Politica()),
         "n_ocorrencias": len(dados["ocorrencias"]),
-        "circularidade": dict(sorted(circ.items())),
-        "contract_literal": {"denominador": sum(lit.values()),
-                             "resultado": dict(sorted(lit.items())),
-                             "nao_aplicavel": dict(sorted(nao_aplic.items()))},
+        "medicoes": {k: dict(sorted(v.items())) for k, v in contagens.items()},
+        "denominador_literal": sum(contagens["contract_literal_exata"].values()),
         "exemplos": dict(sorted(exemplos.items())),
         "erros": erros,
         "duracao_segundos": round(duracao, 3),
+        "ambiente": {"python": platform.python_version(), "plataforma": platform.platform()},
     }
+
+
+def controles():
+    """oc0005 e controles sintéticos para TAP-PAN e CSI (componentes experimentais)."""
+    from semiomorfologia.motor.operadores import expand
+    from semiomorfologia.similaridade.csi import CSICalculador
+    from semiomorfologia.similaridade.tap_pan import TAPPAN
+
+    oc0005 = [("A natureza insensivel", "nas pedras"), ("a vegetativa", "nos espinhos"),
+              ("a sensitiva", "nas aves"), ("a racional", "nos homens")]
+    casos = {
+        "oc0005_reconstruida": (list(expand("o perseguiu", oc0005).superficies),
+                                [s for s, _ in oc0005], [c for _, c in oc0005]),
+        "positivo_sintetico_n8": ([f"s{i} invariante comum aqui c{i}" for i in range(8)],
+                                  [f"s{i}" for i in range(8)], [f"c{i}" for i in range(8)]),
+        "negativo_sem_G": (["gato preto dorme", "bicicleta azul corre",
+                            "telescopio velho brilha", "sopa quente esfria"],
+                           ["gato", "bicicleta", "telescopio", "sopa"],
+                           ["dorme", "corre", "brilha", "esfria"]),
+    }
+    saida = {}
+    for nome, (inst, S, C) in casos.items():
+        t = TAPPAN().executar(inst, S, C, n_bootstrap=200)
+        c = CSICalculador(n_bootstrap=500).calcular(inst)
+        saida[nome] = {
+            "G": t.G_identificado, "tappan_estado": t.estado,
+            "etapas": [t.etapa1_estado, t.etapa2_estado, t.etapa3_estado, t.etapa4_estado],
+            "etapa1_variancia": t.etapa1_variancia_G, "etapa4_motivo": t.etapa4_motivo,
+            "csi": c.csi, "tau": c.tau, "csi_categoria": c.categoria_fundamentada,
+            "p_monte_carlo": c.p_monte_carlo,
+        }
+    return saida
 
 
 if __name__ == "__main__":
     p = argparse.ArgumentParser()
-    p.add_argument("--normalizacao", default="exata", choices=["exata", "casefold"])
+    p.add_argument("--saida")
+    p.add_argument("--controles", action="store_true")
     args = p.parse_args()
-    sys.stdout.reconfigure(encoding="utf-8")
-    print(json.dumps(medir(args.normalizacao), ensure_ascii=False, indent=2))
+    resultado = medir()
+    if args.controles:
+        resultado["controles_experimentais"] = controles()
+    texto = json.dumps(resultado, ensure_ascii=False, indent=2, default=str)
+    if args.saida:
+        pathlib.Path(args.saida).write_text(texto, encoding="utf-8")
+    else:
+        sys.stdout.reconfigure(encoding="utf-8")
+        print(texto)
