@@ -388,12 +388,17 @@ class TAPPAN:
             resultado.etapa4_motivo = (
                 f"amostra insuficiente para AIC/BIC (n deve exceder k + 1; k_PAN = {k_pan})")
             return
-        vencidos = [nome for nome, r in nulos.items()
-                    if not (resultado.etapa4_aic_pan < r["aic"] and resultado.etapa4_bic_pan < r["bic"])]
+        vencidos = [nome for nome, r in nulos.items() if not self._supera(resultado, r)]
         resultado.etapa4_estado = NAO_SATISFEITA if vencidos else SATISFEITA
         resultado.etapa4_motivo = (
             "PANVIEIRA não supera: " + ", ".join(sorted(vencidos)) if vencidos
             else f"PANVIEIRA supera os {len(nulos)} nulos testados em AIC e BIC")
+
+    @staticmethod
+    def _supera(resultado: ResultadoTAPPAN, nulo: Dict[str, float]) -> bool:
+        aic_menor = resultado.etapa4_aic_pan < nulo["aic"]
+        bic_menor = resultado.etapa4_bic_pan < nulo["bic"]
+        return aic_menor and bic_menor
 
     def _calcular_aderencia(self, resultado: ResultadoTAPPAN) -> bool:
         """

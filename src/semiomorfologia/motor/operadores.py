@@ -352,27 +352,32 @@ def _compor_justaposicao(s: str, g: str, c: str) -> str:
     return f"{s} {g} {c}"
 
 
+def _validar_par(par: object) -> Tuple[str, str]:
+    valido = isinstance(par, tuple) and len(par) == 2 and all(isinstance(x, str) for x in par)
+    if not valido:
+        raise ErroOperador(f"par inválido: {par!r}")
+    return par  # type: ignore[return-value]
+
+
+def _compor_validado(compor: Callable[[str, str, str], str], s: str, G: str, c: str) -> str:
+    e = compor(s, G, c)
+    if not isinstance(e, str):
+        raise TypeError(f"EXPAND retornou {type(e).__name__}; esperada uma string")
+    return e
+
+
 def expand(G: str, pares: Iterable[Tuple[str, str]],
            compor: Optional[Callable[[str, str, str], str]] = None) -> ConjuntoExpandido:
     """EXPAND: compõe G com cada par (Sᵢ, Cᵢ). Pares repetidos são preservados."""
     if not isinstance(G, str) or not G.strip():
         raise ErroOperador("G deve ser uma cadeia não vazia (Definição 1)")
-    pares = list(pares)
-    if not pares:
+    validos = [_validar_par(par) for par in pares]
+    if not validos:
         raise ErroOperador("EXPAND requer ao menos um par (Sᵢ, Cᵢ)")
     compor = compor or _compor_justaposicao
-    segs, sups = [], []
-    for par in pares:
-        if not (isinstance(par, tuple) and len(par) == 2
-                and all(isinstance(x, str) for x in par)):
-            raise ErroOperador(f"par inválido: {par!r}")
-        s, c = par
-        e = compor(s, G, c)
-        if not isinstance(e, str):
-            raise TypeError(f"EXPAND retornou {type(e).__name__}; esperada uma string")
-        segs.append(InstanciaSegmentada(s, G, c))
-        sups.append(e)
-    return ConjuntoExpandido(G, tuple(segs), tuple(sups))
+    segs = tuple(InstanciaSegmentada(s, G, c) for s, c in validos)
+    sups = tuple(_compor_validado(compor, s, G, c) for s, c in validos)
+    return ConjuntoExpandido(G, segs, sups)
 
 
 def serialize(conjunto: Union[ConjuntoExpandido, Sequence[str]],
@@ -558,17 +563,20 @@ def circularidade(G: str, pares: Sequence[Tuple[str, str]],
     if max_iter < 1:
         raise ErroOperador("max_iter deve ser >= 1")
     iters: List[ResultadoInvariante] = []
-    g = G
-    estado = "nao_convergiu"
-    for _ in range(max_iter):
+    g, estado = G, None
+    while estado is None and len(iters) < max_iter:
         r = contract(serialize(expand(g, pares, compor), ordem), normalizacao)
         iters.append(r)
-        if not r.identificado:
-            estado = "falhou"
-            break
-        if _mesma_cadeia(r.G, g):
-            estado = "ponto_fixo_em_G" if _mesma_cadeia(r.G, G) else "ponto_fixo_distinto"
-            break
+        estado = _estado_do_ciclo(r, g, G)
         g = r.G
-    return ResultadoCircularidade(G, tuple(iters), estado,
+    return ResultadoCircularidade(G, tuple(iters), estado or "nao_convergiu",
                                   diagnosticar_identificacao(G, pares, normalizacao))
+
+
+def _estado_do_ciclo(r: ResultadoInvariante, g_entrada: str, G: str) -> Optional[str]:
+    """Estado terminal do ciclo, ou None se a iteração deve continuar."""
+    if not r.identificado:
+        return "falhou"
+    if not _mesma_cadeia(r.G, g_entrada):
+        return None
+    return "ponto_fixo_em_G" if _mesma_cadeia(r.G, G) else "ponto_fixo_distinto"
