@@ -81,6 +81,11 @@ def plataforma():
     return FileResponse(WEB / "index.html")
 
 
+@app.get("/atlas", include_in_schema=False)
+def atlas():
+    return FileResponse(WEB / "atlas.html")
+
+
 @app.get("/api/status")
 def status():
     return {"framework": "Semiomorfologia Vieiriana", "version": __version__, "status": "online"}
