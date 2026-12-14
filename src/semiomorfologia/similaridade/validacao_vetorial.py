@@ -21,21 +21,29 @@ def validar_cadeias(valores: object, nome: str) -> List[str]:
     return lista
 
 
-def validar_matriz(embeddings: object, n: int) -> np.ndarray:
-    """Matriz (n, d) de valores finitos, com d >= 1."""
+def _como_matriz(embeddings: object) -> np.ndarray:
     try:
-        matriz = np.asarray(embeddings, dtype=float)
+        return np.asarray(embeddings, dtype=float)
     except (TypeError, ValueError) as exc:
         raise ValueError("embeddings deve ser uma matriz numérica") from exc
+
+
+def validar_matriz(embeddings: object, n: int) -> np.ndarray:
+    """Matriz (n, d) de valores finitos, com d >= 1."""
+    matriz = _como_matriz(embeddings)
+    _validar_forma(matriz, n)
+    if not np.all(np.isfinite(matriz)):
+        raise ValueError("embeddings contém valores não finitos")
+    return matriz
+
+
+def _validar_forma(matriz: np.ndarray, n: int) -> None:
     if matriz.ndim != 2:
         raise ValueError(f"embeddings deve ter 2 dimensões; recebido {matriz.ndim}")
     if matriz.shape[0] != n:
         raise ValueError(f"embeddings tem {matriz.shape[0]} linhas para {n} instâncias")
     if matriz.shape[1] < 1:
         raise ValueError("embeddings deve ter dimensão >= 1")
-    if not np.all(np.isfinite(matriz)):
-        raise ValueError("embeddings contém valores não finitos")
-    return matriz
 
 
 def validar_vetor(vetor: Optional[Sequence[float]], dim: int) -> Optional[np.ndarray]:

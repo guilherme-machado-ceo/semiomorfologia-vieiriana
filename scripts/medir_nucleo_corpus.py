@@ -93,51 +93,66 @@ def segmentos_literais(anotacao, texto):
     return segmentos, None
 
 
-def _registrar(contagens, exemplos, chave, classe, oid):
-    contagens[chave][classe] += 1
-    exemplos.setdefault(f"{chave}:{classe}", oid)
+MEDICOES = ("um_ciclo", "iterativa", "garantia_A", "contract_literal_exata",
+            "contract_literal_casefold", "literal_nao_aplicavel")
 
 
-def _medir_ocorrencia(o, paragrafos, contagens, exemplos, erros):
+def _anotacao_e_texto(o, paragrafos):
     a = o["anotacoes"].get("claude") or o["anotacoes"].get("gemini")
     texto = paragrafos[o["paragrafo_id"]]
-    texto = texto if isinstance(texto, str) else texto["texto"]
-    pares = [(r["S"], r["C"]) for r in a["ramos"]]
-    try:
-        c = circularidade(a["G"], pares, ConfigCircularidade(max_iter=3))
+    return a, (texto if isinstance(texto, str) else texto["texto"])
+
+
+class Medidor:
+    """Acumula as contagens das medições sobre as ocorrências do corpus."""
+
+    def __init__(self):
+        self.contagens = {k: Counter() for k in MEDICOES}
+        self.exemplos, self.erros = {}, []
+
+    def registrar(self, chave, classe, oid):
+        self.contagens[chave][classe] += 1
+        self.exemplos.setdefault(f"{chave}:{classe}", oid)
+
+    def circularidade(self, oid, a):
+        pares = [(r["S"], r["C"]) for r in a["ramos"]]
+        try:
+            c = circularidade(a["G"], pares, ConfigCircularidade(max_iter=3))
+        except ErroOperador as exc:  # entrada fora do domínio de EXPAND (ex.: S ou C vazio)
+            self._fora_do_dominio(oid, exc)
+            return
         primeiro = c.iteracoes[0]
-        _registrar(contagens, exemplos, "um_ciclo",
-                   classificar(a["G"], primeiro.G or "", primeiro.estado), o["id"])
-        _registrar(contagens, exemplos, "iterativa", c.estado, o["id"])
-        contagens["garantia_A"][str(c.garantia_exata)] += 1
-    except ErroOperador as exc:  # entrada fora do domínio de EXPAND (ex.: S ou C vazio)
-        contagens["um_ciclo"]["fora_do_dominio"] += 1
-        contagens["iterativa"]["fora_do_dominio"] += 1
-        erros.append({"id": o["id"], "medicao": "dominio", "mensagem": str(exc)})
-    except Exception as exc:  # registrado, nunca convertido em resultado
-        contagens["um_ciclo"]["erro"] += 1
-        erros.append({"id": o["id"], "medicao": "circularidade", "tipo": type(exc).__name__,
-                      "mensagem": str(exc)})
-    segmentos, motivo = segmentos_literais(a, texto)
-    if segmentos is None:
-        contagens["literal_nao_aplicavel"][motivo] += 1
-        return
-    for norm in ("exata", "casefold"):
-        r = contract_texto(segmentos, normalizacao=norm)
-        _registrar(contagens, exemplos, f"contract_literal_{norm}",
-                   classificar(a["G"], r.G or "", r.estado), o["id"])
+        self.registrar("um_ciclo", classificar(a["G"], primeiro.G or "", primeiro.estado), oid)
+        self.registrar("iterativa", c.estado, oid)
+        self.contagens["garantia_A"][str(c.garantia_exata)] += 1
+
+    def _fora_do_dominio(self, oid, exc):
+        for chave in ("um_ciclo", "iterativa"):
+            self.contagens[chave]["fora_do_dominio"] += 1
+        self.erros.append({"id": oid, "medicao": "dominio", "mensagem": str(exc)})
+
+    def literal(self, oid, a, texto):
+        segmentos, motivo = segmentos_literais(a, texto)
+        if segmentos is None:
+            self.contagens["literal_nao_aplicavel"][motivo] += 1
+            return
+        for norm in ("exata", "casefold"):
+            r = contract_texto(segmentos, normalizacao=norm)
+            self.registrar(f"contract_literal_{norm}", classificar(a["G"], r.G or "", r.estado), oid)
+
+    def medir(self, o, paragrafos):
+        a, texto = _anotacao_e_texto(o, paragrafos)
+        self.circularidade(o["id"], a)
+        self.literal(o["id"], a, texto)
 
 
 def medir():
     bruto = DADOS.read_bytes()
     dados = json.loads(bruto.decode("utf-8"))
-    contagens = {k: Counter() for k in ("um_ciclo", "iterativa", "garantia_A",
-                                         "contract_literal_exata", "contract_literal_casefold",
-                                         "literal_nao_aplicavel")}
-    exemplos, erros = {}, []
+    medidor = Medidor()
     inicio = time.perf_counter()
     for o in dados["ocorrencias"]:
-        _medir_ocorrencia(o, dados["paragrafos"], contagens, exemplos, erros)
+        medidor.medir(o, dados["paragrafos"])
     duracao = time.perf_counter() - inicio
     return {
         "entrada": {"arquivo": "src/semiomorfologia/web/dados/concordancia.json",
@@ -145,10 +160,10 @@ def medir():
                     "sha256_lf": hashlib.sha256(bruto.replace(b"\r\n", b"\n")).hexdigest()},
         "politica_padrao": asdict(Politica()),
         "n_ocorrencias": len(dados["ocorrencias"]),
-        "medicoes": {k: dict(sorted(v.items())) for k, v in contagens.items()},
-        "denominador_literal": sum(contagens["contract_literal_exata"].values()),
-        "exemplos": dict(sorted(exemplos.items())),
-        "erros": erros,
+        "medicoes": {k: dict(sorted(v.items())) for k, v in medidor.contagens.items()},
+        "denominador_literal": sum(medidor.contagens["contract_literal_exata"].values()),
+        "exemplos": dict(sorted(medidor.exemplos.items())),
+        "erros": medidor.erros,
         "duracao_segundos": round(duracao, 3),
         "ambiente": {"python": platform.python_version(), "plataforma": platform.platform()},
     }

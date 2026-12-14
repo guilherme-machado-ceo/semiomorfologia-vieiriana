@@ -38,58 +38,73 @@ def _hipotese_A(G, S, C):
     return z3.And(*restricoes) if restricoes else z3.BoolVal(True)
 
 
+def _configuracoes():
+    """(n, lg, ls, lc) dentro dos limites declarados."""
+    for n, lg in itertools.product(LIMITE_N, LIMITE_G):
+        partes = itertools.product(LIMITE_PARTE, repeat=n)
+        for ls, lc in itertools.product(list(partes), repeat=2):
+            yield n, lg, ls, lc
+
+
+def _janelas_fora_de_G(e1, e2, g1):
+    """(L, p1, p2) de fatores candidatos que tocam posição fora de G em e1."""
+    for L in range(1, min(len(e1), len(e2)) + 1):
+        for p1, p2 in itertools.product(range(len(e1) - L + 1), range(len(e2) - L + 1)):
+            if any(p1 + k not in g1 for k in range(L)):
+                yield L, p1, p2
+
+
+def _contraexemplo_A(config):
+    n, lg, ls, lc = config
+    G, S, C, E = _instancias(n, ls, lc, lg)
+    e1, e2 = E[0], E[1]
+    g1 = range(len(S[0]), len(S[0]) + lg)
+    consultas, falhas = 0, []
+    for L, p1, p2 in _janelas_fora_de_G(e1, e2, g1):
+        s = z3.Solver()
+        s.add(_hipotese_A(G, S, C), *[e1[p1 + k] == e2[p2 + k] for k in range(L)])
+        consultas += 1
+        if s.check() != z3.unsat:
+            falhas.append({"n": n, "ls": ls, "lc": lc, "lg": lg, "L": L, "p1": p1, "p2": p2})
+    return consultas, falhas
+
+
+def _resultado(propriedade, consultas, falhas):
+    return {"propriedade": propriedade, "consultas": consultas, "contraexemplos": falhas,
+            "resultado": "unsat" if not falhas else "sat"}
+
+
 def condicao_A_fator_comum_contido_em_G():
     """Sob A, todo fator comum às duas primeiras instâncias só usa posições de G
     nas duas: não existe fator comum que toque Sᵢ ou Cᵢ."""
-    casos, falhas = 0, []
-    for n in LIMITE_N:
-        for lg in LIMITE_G:
-            for ls in itertools.product(LIMITE_PARTE, repeat=n):
-                for lc in itertools.product(LIMITE_PARTE, repeat=n):
-                    G, S, C, E = _instancias(n, ls, lc, lg)
-                    e1, e2 = E[0], E[1]
-                    g1 = range(len(S[0]), len(S[0]) + lg)
-                    for L in range(1, min(len(e1), len(e2)) + 1):
-                        for p1 in range(len(e1) - L + 1):
-                            for p2 in range(len(e2) - L + 1):
-                                fora_de_G = any(p1 + k not in g1 for k in range(L))
-                                if not fora_de_G:
-                                    continue
-                                s = z3.Solver()
-                                s.add(_hipotese_A(G, S, C))
-                                s.add(*[e1[p1 + k] == e2[p2 + k] for k in range(L)])
-                                casos += 1
-                                if s.check() != z3.unsat:
-                                    falhas.append({"n": n, "ls": ls, "lc": lc, "lg": lg,
-                                                   "L": L, "p1": p1, "p2": p2})
-    return {"propriedade": "Proposição auxiliar A: fator comum ⊆ G", "consultas": casos,
-            "contraexemplos": falhas, "resultado": "unsat" if not falhas else "sat"}
+    parciais = [_contraexemplo_A(cfg) for cfg in _configuracoes()]
+    return _resultado("Proposição auxiliar A: fator comum ⊆ G",
+                      sum(c for c, _ in parciais), [f for _, fs in parciais for f in fs])
+
+
+def _lema1_instancia(i, ls_i, x, G):
+    s_ = [z3.Int(f"s{i}_{j}") for j in range(ls_i)]
+    e = s_ + x + G + [z3.Int(f"c{i}")]
+    fator, p = x + G, len(s_)
+    s = z3.Solver()
+    s.add(z3.Not(z3.And(*[e[p + k] == fator[k] for k in range(len(fator))])))
+    interno = p > 0 and p + len(fator) < len(e)
+    return s.check() == z3.unsat and interno
 
 
 def lema1_extensao_elegivel():
     """Se Sᵢ = s'ᵢ ++ x (x e s'ᵢ não vazios), x ++ G ocorre internamente em cada
     eᵢ: a igualdade posicional é válida para quaisquer valores dos tokens."""
-    casos, falhas = 0, []
-    for n in LIMITE_N:
-        for lx in (1, 2):
-            for lg in LIMITE_G:
-                for ls in itertools.product(LIMITE_PARTE, repeat=n):
-                    x = [z3.Int(f"x{j}") for j in range(lx)]
-                    G = [z3.Int(f"g{j}") for j in range(lg)]
-                    for i in range(n):
-                        s_ = [z3.Int(f"s{i}_{j}") for j in range(ls[i])]
-                        c = [z3.Int(f"c{i}")]
-                        e = s_ + x + G + c
-                        fator = x + G
-                        p = len(s_)
-                        s = z3.Solver()
-                        s.add(z3.Not(z3.And(*[e[p + k] == fator[k] for k in range(len(fator))])))
-                        interno = p > 0 and p + len(fator) < len(e)
-                        casos += 1
-                        if s.check() != z3.unsat or not interno:
-                            falhas.append({"n": n, "lx": lx, "lg": lg, "i": i})
-    return {"propriedade": "Lema 1: x⊗G ocorre internamente", "consultas": casos,
-            "contraexemplos": falhas, "resultado": "unsat" if not falhas else "sat"}
+    consultas, falhas = 0, []
+    for n, lx, lg in itertools.product(LIMITE_N, (1, 2), LIMITE_G):
+        x = [z3.Int(f"x{j}") for j in range(lx)]
+        G = [z3.Int(f"g{j}") for j in range(lg)]
+        casos = [(i, ls[i]) for ls in itertools.product(LIMITE_PARTE, repeat=n) for i in range(n)]
+        for i, ls_i in casos:
+            consultas += 1
+            if not _lema1_instancia(i, ls_i, x, G):
+                falhas.append({"n": n, "lx": lx, "lg": lg, "i": i})
+    return _resultado("Lema 1: x⊗G ocorre internamente", consultas, falhas)
 
 
 def serialize_bijecao():
@@ -108,8 +123,7 @@ def serialize_bijecao():
         casos += 1
         if s.check() != z3.unsat:
             falhas.append({"n": n})
-    return {"propriedade": "SERIALIZE: restaurar ∘ serializar = id", "consultas": casos,
-            "contraexemplos": falhas, "resultado": "unsat" if not falhas else "sat"}
+    return _resultado("SERIALIZE: restaurar ∘ serializar = id", casos, falhas)
 
 
 if __name__ == "__main__":

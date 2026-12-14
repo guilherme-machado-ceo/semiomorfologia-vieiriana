@@ -218,19 +218,27 @@ def test_exaustivo_correcao_do_resultado_identificado_n2():
         assert (r.G is not None) == r.identificado
 
 
+def _pares_exclusivos(ls, lc):
+    return [(" ".join(f"s{i}_{j}" for j in range(ls[i])),
+             " ".join(f"c{i}_{j}" for j in range(lc[i]))) for i in range(len(ls))]
+
+
+def _casos_condicao_A():
+    """G ∈ {g, g h}; n ∈ {2, 3}; Sᵢ e Cᵢ com 1 ou 2 tokens exclusivos (todos os casos)."""
+    for G, n in itertools.product(("g", "g h"), (2, 3)):
+        tamanhos = list(itertools.product([1, 2], repeat=n))
+        for ls, lc in itertools.product(tamanhos, repeat=2):
+            yield G, _pares_exclusivos(ls, lc)
+
+
 def test_exaustivo_condicao_suficiente_A():
-    """G ∈ {g, g h}; n ∈ {2, 3}; Sᵢ e Cᵢ com 1 ou 2 tokens exclusivos: recuperação exata
-    em todos os casos (Proposição auxiliar A)."""
-    tamanhos = [1, 2]
-    for G in ("g", "g h"):
-        for n in (2, 3):
-            for ls in itertools.product(tamanhos, repeat=n):
-                for lc in itertools.product(tamanhos, repeat=n):
-                    pares = [(" ".join(f"s{i}_{j}" for j in range(ls[i])),
-                              " ".join(f"c{i}_{j}" for j in range(lc[i]))) for i in range(n)]
-                    assert circ.condicao_suficiente_A(G, pares)
-                    c = circ.circularidade(G, pares)
-                    assert c.exata and c.estado == "ponto_fixo_em_G"
+    """Recuperação exata em todos os casos do domínio finito (Proposição auxiliar A)."""
+    casos = list(_casos_condicao_A())
+    assert len(casos) == 2 * (4 ** 2 + 8 ** 2)
+    for G, pares in casos:
+        assert circ.condicao_suficiente_A(G, pares)
+        c = circ.circularidade(G, pares)
+        assert c.exata and c.estado == "ponto_fixo_em_G"
 
 
 def test_exaustivo_lema1_sufixo_comum():

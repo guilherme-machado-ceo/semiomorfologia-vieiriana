@@ -68,18 +68,23 @@ def _proprio(comum: List[str], seqs: List[List[str]]) -> bool:
     return bool(comum) and all(len(s) > len(comum) for s in seqs)
 
 
+def _algum_vazio(G: str, pares: Sequence[Tuple[str, str]], normalizacao: str) -> bool:
+    partes = [G] + [x for par in pares for x in par]
+    return not all(chaves(x, normalizacao) for x in partes)
+
+
+def _disjuntos_dois_a_dois(conjuntos: List[set]) -> bool:
+    return all(not (a & b) for i, a in enumerate(conjuntos) for b in conjuntos[i + 1:])
+
+
 def condicao_suficiente_A(G: str, pares: Sequence[Tuple[str, str]],
                           normalizacao: str = "exata") -> bool:
     """Condição suficiente A: cada token de Sᵢ e Cᵢ ocorre só na instância i
     e nenhum ocorre em G; G e todos os Sᵢ, Cᵢ são não vazios; n >= 2."""
-    tok_g = set(chaves(G, normalizacao))
-    conjuntos = [set(chaves(s, normalizacao)) | set(chaves(c, normalizacao)) for s, c in pares]
-    vazios = not tok_g or any(not chaves(s, normalizacao) or not chaves(c, normalizacao)
-                              for s, c in pares)
-    if len(pares) < 2 or vazios:
+    if len(pares) < 2 or _algum_vazio(G, pares, normalizacao):
         return False
-    disjuntos = all(not (a & b) for i, a in enumerate(conjuntos) for b in conjuntos[i + 1:])
-    return disjuntos and not any(c & tok_g for c in conjuntos)
+    conjuntos = [set(chaves(s, normalizacao)) | set(chaves(c, normalizacao)) for s, c in pares]
+    return _disjuntos_dois_a_dois(conjuntos + [set(chaves(G, normalizacao))])
 
 
 def diagnosticar_identificacao(G: str, pares: Sequence[Tuple[str, str]],
@@ -89,10 +94,10 @@ def diagnosticar_identificacao(G: str, pares: Sequence[Tuple[str, str]],
     S = [chaves(s, normalizacao) for s, _ in pares]
     C = [chaves(c, normalizacao) for _, c in pares]
     s_variam = len({tuple(s) for s in S}) > 1
-    suf, pre = _sufixo_comum(S) if S else [], _prefixo_comum(C) if C else []
+    suf, pre = _sufixo_comum(S), _prefixo_comum(C)
     return {
         "S_variam": s_variam,
-        "S_ou_C_vazio": any(not s for s in S) or any(not c for c in C),
+        "S_ou_C_vazio": not all(S) or not all(C),
         "pares_repetidos": len(set(pares)) < len(pares),
         "sufixo_comum_S": " ".join(suf),
         "prefixo_comum_C": " ".join(pre),

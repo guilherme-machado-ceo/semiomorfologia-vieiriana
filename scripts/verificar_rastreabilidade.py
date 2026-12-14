@@ -70,24 +70,29 @@ def _verificar_linha(linha, workflow):
     return erros
 
 
+def _erros_requisitos(matriz, workflow):
+    linhas = {REQ.search(l).group(0): l for l in _linhas(matriz, "| REQ-")}
+    erros = [f"{req}: sem linha na matriz" for req in _requisitos_da_spec() if req not in linhas]
+    for req, linha in sorted(linhas.items()):
+        erros += [f"{req}: {e}" for e in _verificar_linha(linha, workflow)]
+    return erros, len(linhas)
+
+
+def _erros_rev(matriz, workflow):
+    linhas = {l.split("|")[1].strip(): l for l in _linhas(matriz, "| REV-")}
+    faltantes = sorted({f"REV-{i:02d}" for i in range(1, 13)} - set(linhas))
+    erros = [f"{r}: sem linha na matriz de cobertura" for r in faltantes]
+    for rev, linha in sorted(linhas.items()):
+        erros += [f"{rev}: {e}" for e in _verificar_linha(linha, workflow)]
+    return erros, len(linhas)
+
+
 def verificar():
     matriz = MATRIZ.read_text(encoding="utf-8")
     workflow = WORKFLOW.read_text(encoding="utf-8")
-    erros = []
-    linhas_req = {REQ.search(l).group(0): l for l in _linhas(matriz, "| REQ-")}
-    for req in _requisitos_da_spec():
-        if req not in linhas_req:
-            erros.append(f"{req}: sem linha na matriz")
-    for req, linha in sorted(linhas_req.items()):
-        erros += [f"{req}: {e}" for e in _verificar_linha(linha, workflow)]
-    linhas_rev = _linhas(matriz, "| REV-")
-    revs = {l.split("|")[1].strip() for l in linhas_rev}
-    faltantes = {f"REV-{i:02d}" for i in range(1, 13)} - revs
-    erros += [f"{r}: sem linha na matriz de cobertura" for r in sorted(faltantes)]
-    for linha in linhas_rev:
-        rev = linha.split("|")[1].strip()
-        erros += [f"{rev}: {e}" for e in _verificar_linha(linha, workflow)]
-    return erros, len(linhas_req), len(linhas_rev)
+    erros_req, n_req = _erros_requisitos(matriz, workflow)
+    erros_rev, n_rev = _erros_rev(matriz, workflow)
+    return erros_req + erros_rev, n_req, n_rev
 
 
 if __name__ == "__main__":

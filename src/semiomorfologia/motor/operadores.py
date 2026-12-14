@@ -59,13 +59,33 @@ def _compor_justaposicao(s: str, g: str, c: str) -> str:
 
 # --- EXPAND ----------------------------------------------------------------------
 
+def _e_par_de_cadeias(par: object) -> bool:
+    if not isinstance(par, tuple) or len(par) != 2:
+        return False
+    return all(isinstance(x, str) for x in par)
+
+
 def _validar_par(par: object) -> Tuple[str, str]:
-    valido = isinstance(par, tuple) and len(par) == 2 and all(isinstance(x, str) for x in par)
-    if not valido:
+    if not _e_par_de_cadeias(par):
         raise ErroOperador(f"par inválido: {par!r}")
-    if not (par[0].strip() and par[1].strip()):
+    if not all(x.strip() for x in par):  # type: ignore[union-attr]
         raise ErroOperador("Sᵢ e Cᵢ devem ser não vazios (Definição 4)")
     return par  # type: ignore[return-value]
+
+
+def _validar_G(G: object) -> str:
+    if not isinstance(G, str) or not G.strip():
+        raise ErroOperador("G deve ser uma cadeia não vazia (Definição 1)")
+    return G
+
+
+def _validar_pares_expand(pares: object) -> List[Tuple[str, str]]:
+    if isinstance(pares, (str, bytes)):
+        raise ErroOperador("pares deve ser uma sequência de pares (Sᵢ, Cᵢ)")
+    validos = [_validar_par(par) for par in pares]  # type: ignore[union-attr]
+    if not validos:
+        raise ErroOperador("EXPAND requer ao menos um par (Sᵢ, Cᵢ)")
+    return validos
 
 
 def _compor_validado(compor: Compor, s: str, G: str, c: str) -> str:
@@ -82,13 +102,8 @@ def expand(G: str, pares: Iterable[Tuple[str, str]],
     Domínio: G, Sᵢ e Cᵢ cadeias não vazias (Defs. 1 e 4). Pares repetidos
     são preservados; a Prop. 3 é verificada por CONTRACT, não por EXPAND.
     """
-    if not isinstance(G, str) or not G.strip():
-        raise ErroOperador("G deve ser uma cadeia não vazia (Definição 1)")
-    if isinstance(pares, (str, bytes)):
-        raise ErroOperador("pares deve ser uma sequência de pares (Sᵢ, Cᵢ)")
-    validos = [_validar_par(par) for par in pares]
-    if not validos:
-        raise ErroOperador("EXPAND requer ao menos um par (Sᵢ, Cᵢ)")
+    G = _validar_G(G)
+    validos = _validar_pares_expand(pares)
     compor = compor or _compor_justaposicao
     segs = tuple(InstanciaSegmentada(s, G, c) for s, c in validos)
     sups = tuple(_compor_validado(compor, s, G, c) for s, c in validos)
@@ -162,19 +177,26 @@ def _validar_segmentadas(instancias: object) -> List[InstanciaSegmentada]:
     return insts
 
 
+def _papeis(insts: List[InstanciaSegmentada], politica: Politica) -> List[Tuple[str, str]]:
+    return [(" ".join(chaves(i.S, politica.normalizacao)),
+             " ".join(chaves(i.C, politica.normalizacao))) for i in insts]
+
+
 def _condicao_segmentada(insts: List[InstanciaSegmentada], politica: Politica
                          ) -> Optional[Tuple[str, str]]:
-    """Mesmas condições do CONTRACT textual: Prop. 3, Def. 4 e Def. 2."""
-    chave = lambda t: " ".join(chaves(t or "", politica.normalizacao))  # noqa: E731
-    if len(insts) < 2:
-        return NAO_IDENTIFICAVEL, "menos de duas instâncias (Proposição 3)"
-    if len({(chave(i.S), chave(i.C)) for i in insts}) == 1:
-        return NAO_IDENTIFICAVEL, "instâncias idênticas (Proposição 3)"
-    if any(not chave(i.S) or not chave(i.C) for i in insts):
-        return SEM_INVARIANTE, "Sᵢ ou Cᵢ vazio (Definição 4)"
-    if politica.exigir_variacao_S and len({chave(i.S) for i in insts}) == 1:
-        return SEM_INVARIANTE, "Sᵢ constantes (Definição 2); ver exigir_variacao_S"
-    return None
+    """Mesmas condições do CONTRACT textual: Prop. 3, Def. 4 e Def. 2 (nesta ordem)."""
+    papeis = _papeis(insts, politica)
+    verificacoes = (
+        (lambda: len(insts) < 2,
+         NAO_IDENTIFICAVEL, "menos de duas instâncias (Proposição 3)"),
+        (lambda: len(set(papeis)) == 1,
+         NAO_IDENTIFICAVEL, "instâncias idênticas (Proposição 3)"),
+        (lambda: not all(s and c for s, c in papeis),
+         SEM_INVARIANTE, "Sᵢ ou Cᵢ vazio (Definição 4)"),
+        (lambda: politica.exigir_variacao_S and len({s for s, _ in papeis}) == 1,
+         SEM_INVARIANTE, "Sᵢ constantes (Definição 2); ver exigir_variacao_S"),
+    )
+    return next(((estado, motivo) for falha, estado, motivo in verificacoes if falha()), None)
 
 
 def contract_segmentado(instancias: Sequence[InstanciaSegmentada],
@@ -229,12 +251,23 @@ def abstract(expressoes: Sequence[str], P: Sequence[Restricao] = (),
     expressão aceita, o que permite verificar a Proposição 2.
     """
     exprs = validar_textos(expressoes, "expressoes")
-    if isinstance(P, (str, bytes)) or any(not callable(rho) for rho in P):
-        raise ErroOperador("𝒫 deve ser uma sequência de restrições chamáveis")
+    _validar_P(P)
     aceitas = [i for i, e in enumerate(exprs) if _aceita(e, P)]
     rejeitadas = [i for i in range(len(exprs)) if i not in aceitas]
     r = identificar([exprs[i] for i in aceitas], politica)
     abst = tuple(d.G if d.estado == "unica" else None for d in r.decomposicoes)
-    equivalentes = r.identificado and bool(abst) and None not in abst and len(
-        {" ".join(chaves(a, politica.normalizacao)) for a in abst}) == 1
-    return ResultadoAbstract(r, tuple(aceitas), tuple(rejeitadas), abst, equivalentes)
+    return ResultadoAbstract(r, tuple(aceitas), tuple(rejeitadas), abst,
+                             _equivalencia_generica(r, abst, politica))
+
+
+def _validar_P(P: object) -> None:
+    if isinstance(P, (str, bytes)) or not all(callable(rho) for rho in P):  # type: ignore[union-attr]
+        raise ErroOperador("𝒫 deve ser uma sequência de restrições chamáveis")
+
+
+def _equivalencia_generica(r: ResultadoInvariante, abst: Tuple[Optional[str], ...],
+                           politica: Politica) -> bool:
+    """Proposição 2: todas as realizações de G têm a mesma chave."""
+    if not r.identificado or not abst or None in abst:
+        return False
+    return len({" ".join(chaves(a, politica.normalizacao)) for a in abst}) == 1
