@@ -48,7 +48,10 @@ class TestAvaliadorFAME(unittest.TestCase):
     def test_avaliar(self):
         r = AvaliadorFAME().avaliar(0.8)
         self.assertIn("fame", r)
-        self.assertGreater(r["fame"], 0)
+        self.assertIsNone(r["fame"])  # dimensões não informadas não são inferidas
+        dims = {d: 0.8 for d in ("analogia", "significancia", "novidade",
+                                 "solidez", "utilidade", "informatividade")}
+        self.assertAlmostEqual(AvaliadorFAME().avaliar(0.8, dims)["fame"], 0.8)
 
     def test_avaliar_conjunto(self):
         r = AvaliadorFAME().avaliar_conjunto([0.5, 0.7, 0.9])
@@ -56,7 +59,8 @@ class TestAvaliadorFAME(unittest.TestCase):
 
     def test_avaliar_contrato(self):
         r = AvaliadorFAME().avaliar_contrato({"grau_similaridade": 0.7})
-        self.assertGreater(r["fame"], 0)
+        self.assertIsNone(r["fame"])
+        self.assertEqual(r["grau_similaridade"], 0.7)
 
 
 class TestMotorSemiomorfologico(unittest.TestCase):
@@ -68,7 +72,8 @@ class TestMotorSemiomorfologico(unittest.TestCase):
         contrato = au.contrato(m1, m2)
         avaliacao = av.avaliar_contrato(contrato)
         self.assertIn("fame", avaliacao)
-        self.assertGreater(avaliacao["fame"], 0)
+        self.assertEqual(avaliacao["estado"], "not_evaluated")
+        self.assertEqual(avaliacao["grau_similaridade"], contrato["grau_similaridade"])
 
     def test_ponte_cruzada(self):
         from semiomorfologia.core.ontologia import Morfema, DominioNatural, NivelOrganizacao

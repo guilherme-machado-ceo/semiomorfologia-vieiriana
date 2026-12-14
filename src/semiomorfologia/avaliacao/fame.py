@@ -1,42 +1,83 @@
+"""
+Avaliação FAME em seis dimensões.
+
+As fontes teóricas do projeto (preprint e ``docs/TEORIA.md``) não definem
+operacionalmente as dimensões analogia, significância, novidade, solidez,
+utilidade e informatividade. Por isso nenhuma dimensão é derivada de outra
+pontuação: cada uma só é avaliada quando informada explicitamente. As não
+informadas ficam como ``None`` e são listadas em
+``dimensoes_nao_avaliadas``. A média harmônica (``fame``) só existe quando as
+seis dimensões foram avaliadas; não há escore agregado parcial.
+"""
 import math
-from typing import Dict, List, Any
-from collections import Counter
+from typing import Any, Dict, List, Optional
+
+DIMENSOES = ("analogia", "significancia", "novidade", "solidez", "utilidade", "informatividade")
+
+
+def _validar_unitario(nome: str, valor: Any) -> float:
+    if isinstance(valor, bool) or not isinstance(valor, (int, float)):
+        raise ValueError(f"{nome} deve ser numérico")
+    valor = float(valor)
+    if not math.isfinite(valor) or not 0.0 <= valor <= 1.0:
+        raise ValueError(f"{nome} deve estar em [0, 1]")
+    return valor
+
+
+def _media_harmonica(valores: List[float]) -> float:
+    if any(v == 0.0 for v in valores):
+        return 0.0  # limite da média harmônica com um componente nulo
+    return len(valores) / sum(1.0 / v for v in valores)
+
 
 class AvaliadorFAME:
     def __init__(self):
         self.resultados = []
 
-    def avaliar(self, pontuacao: float, dimensoes: Dict[str, float] = None) -> Dict[str, Any]:
-        if dimensoes is None:
-            dimensoes = self._inferir_dimensoes(pontuacao)
-        f = round(dimensoes.get("analogia", pontuacao * 0.9), 4)
-        a = round(dimensoes.get("significancia", pontuacao * 0.85), 4)
-        m = round(dimensoes.get("novidade", max(0, 1.0 - pontuacao) * 0.8), 4)
-        e = round(dimensoes.get("solidez", min(1.0, pontuacao * 1.1)), 4)
-        u = round(dimensoes.get("utilidade", pontuacao * 0.75), 4)
-        i = round(dimensoes.get("informatividade", pontuacao * 0.95), 4)
-        vals = [v for v in [f, a, m, e, u, i] if v > 0]
-        h = round(len(vals) / sum(1.0 / v for v in vals), 4) if vals else 0.0
-        r = {"fame": f, "analogia": f, "significancia": a, "novidade": m, "solidez": e,
-             "utilidade": u, "informatividade": i, "media_harmonica": h}
+    def avaliar(self, pontuacao: float, dimensoes: Optional[Dict[str, float]] = None) -> Dict[str, Any]:
+        """Registra as dimensões informadas; não infere as ausentes.
+
+        ``pontuacao`` é preservada como ``pontuacao_informada`` e não gera
+        valores de dimensões.
+        """
+        p = _validar_unitario("pontuacao", pontuacao)
+        dimensoes = dict(dimensoes or {})
+        desconhecidas = sorted(set(dimensoes) - set(DIMENSOES))
+        if desconhecidas:
+            raise ValueError(f"dimensões desconhecidas: {desconhecidas}")
+        valores = {d: (round(_validar_unitario(d, dimensoes[d]), 4) if d in dimensoes else None)
+                   for d in DIMENSOES}
+        avaliadas = [d for d in DIMENSOES if valores[d] is not None]
+        completas = len(avaliadas) == len(DIMENSOES)
+        h = round(_media_harmonica([valores[d] for d in DIMENSOES]), 4) if completas else None
+        r = {"pontuacao_informada": p, "fame": h, **valores, "media_harmonica": h,
+             "dimensoes_avaliadas": avaliadas,
+             "dimensoes_nao_avaliadas": [d for d in DIMENSOES if valores[d] is None],
+             "estado": "known" if completas else "not_evaluated"}
         self.resultados.append(r)
         return r
 
-    def _inferir_dimensoes(self, p: float) -> Dict[str, float]:
-        return {"analogia": p * 0.9, "significancia": p * 0.85, "novidade": max(0, 1 - p) * 0.8,
-                "solidez": min(1, p * 1.1), "utilidade": p * 0.75, "informatividade": p * 0.95}
-
     def avaliar_conjunto(self, pontuacoes: List[float]) -> Dict[str, Any]:
+        """Estatísticas por dimensão sobre os valores efetivamente avaliados."""
         rs = [self.avaliar(p) for p in pontuacoes]
         stats = {}
-        for d in ["fame", "analogia", "significancia", "novidade", "solidez", "utilidade", "informatividade", "media_harmonica"]:
-            vals = [r[d] for r in rs]
-            stats[d] = {"media": round(sum(vals) / len(vals), 4),
-                        "min": round(min(vals), 4), "max": round(max(vals), 4)}
+        for d in ("fame",) + DIMENSOES + ("media_harmonica",):
+            vals = [r[d] for r in rs if r[d] is not None]
+            stats[d] = {"media": round(sum(vals) / len(vals), 4) if vals else None,
+                        "min": round(min(vals), 4) if vals else None,
+                        "max": round(max(vals), 4) if vals else None,
+                        "n_avaliadas": len(vals)}
         return stats
 
     def avaliar_contrato(self, resultado_au: Dict) -> Dict[str, Any]:
-        g = resultado_au.get("grau_similaridade", 0)
-        return self.avaliar(g, {"analogia": g, "significancia": g * 0.9,
-                                "novidade": 1 - g, "solidez": min(1, g * 1.05),
-                                "utilidade": g * 0.8, "informatividade": g * 0.95})
+        """Avalia um contrato de anti-unificação.
+
+        O grau de similaridade da anti-unificação é registrado, mas não define
+        nenhuma das seis dimensões; todas ficam como não avaliadas.
+        """
+        g = _validar_unitario("grau_similaridade", resultado_au.get("grau_similaridade", 0))
+        r = self.avaliar(g)
+        r["grau_similaridade"] = g
+        r["motivo"] = ("a anti-unificação não define operacionalmente as dimensões FAME; "
+                       "dimensões não avaliadas")
+        return r

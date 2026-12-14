@@ -81,7 +81,11 @@ def evaluate(
 
     with open(output, "w", encoding="utf-8") as f:
         json.dump(r, f, indent=2, ensure_ascii=False)
-    typer.echo(f"FAME={r['fame']:.4f} | Media Harmonica={r['media_harmonica']:.4f}")
+    if r['fame'] is None:
+        typer.echo("FAME nao avaliado: dimensoes nao informadas ("
+                   + ", ".join(r['dimensoes_nao_avaliadas']) + ")")
+    else:
+        typer.echo(f"FAME={r['fame']:.4f} | Media Harmonica={r['media_harmonica']:.4f}")
 
 
 @app.command()
