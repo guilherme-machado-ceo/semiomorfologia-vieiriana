@@ -4,7 +4,9 @@
 - **Fontes teóricas:** preprint PANVIEIRA (Zenodo, DOI 10.5281/zenodo.20367826; PDF SHA-256 `fc7eeda3a539761359a909242b5d7ca199e0a5f94666b3ea371b2e837f599a3d`, §3.3–3.6, §4.1–4.3, §7.3) e `docs/TEORIA.md` §2.1. Nenhuma definição ou proposição foi alterada.
 - **Escopo:** `motor/` (CONTRACT, EXPAND, SERIALIZE, ABSTRACT, circularidade, Hylomorphism, MapReduce, K-Means), `similaridade/tap_pan.py`, `similaridade/csi.py`, `avaliacao/fame.py`. Corpus, anotações, dados públicos, interface, API de produção e infraestrutura não foram alterados.
 
-## Operadores (`motor/operadores.py`)
+## Operadores (`motor/operadores.py`, `motor/contract_segmentado.py`, `motor/circularidade.py`)
+
+> Contratos normativos consolidados em `docs/specifications/PANV-CORE-SPEC-v1.0.md` (PANV-ENGINEERING-BASELINE-01). Em caso de divergência, prevalece a especificação.
 
 | Operador | Domínio → contradomínio | Fundamento |
 |---|---|---|
@@ -13,7 +15,7 @@
 | `contract(serie)` / `contract_texto` | série de cadeias → `ResultadoInvariante` (G, estado, candidatos, diferenciadores) | Def. 1, Prop. 1; "preservando os diferenciadores como metadados" (§3.3) |
 | `contract_segmentado` | [(Sᵢ, Gᵢ \| elidido, Cᵢ)] → `ResultadoInvariante` | projeção sobre G com papéis conhecidos |
 | `abstract(expressoes, P)` | expressões arbitrárias → `ResultadoAbstract` (G, realização de G por instância, rejeitadas por 𝒫) | Def. 5, Prop. 2; pseudocódigo §4.1 |
-| `circularidade(G, pares, max_iter)` | G → iterações de CONTRACT∘SERIALIZE∘EXPAND | Prop. 8 |
+| `circularidade(G, pares, ConfigCircularidade(...))` | G → recuperação em um ciclo e desfecho iterativo de CONTRACT∘SERIALIZE∘EXPAND | Prop. 8 |
 
 ### Identificação de G em texto não segmentado
 
