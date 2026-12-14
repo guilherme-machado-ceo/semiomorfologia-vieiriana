@@ -38,7 +38,12 @@ class TestTAPPAN:
         assert resultado.etapa2_chi2 is not None
         assert resultado.etapa3_erro_medio is not None
         assert resultado.etapa4_aic_pan is not None
-        assert resultado.aderencia_global is not None
+        assert resultado.estado in ("aderente", "nao_aderente", "evidencia_insuficiente")
+        # Com n = 4 a etapa 2 não tem amostra suficiente (regra de Cochran), então não há
+        # escore global; a etapa 4 (N = n·d) pode emitir veredito, e o global não é "aderente".
+        assert resultado.etapa2_estado == "evidencia_insuficiente"
+        assert resultado.estado in ("nao_aderente", "evidencia_insuficiente")
+        assert resultado.aderencia_global is None
         assert isinstance(resultado.aderencia, bool)
 
     def test_hash_embeddings_fallback(self):
@@ -109,9 +114,9 @@ class TestHylomorphism:
     def test_fold(self):
         from semiomorfologia.motor.hylomorphism import HylomorphismEngine
         engine = HylomorphismEngine()
-        instancias = ["a b c", "a b c", "a b c"]
-        g = engine.fold(instancias)
-        assert g == "a b c"
+        # Instâncias idênticas violam a Proposição 3: G não é identificável.
+        assert engine.fold(["a b c", "a b c", "a b c"]) == ""
+        assert engine.fold(["x a b c y", "z a b c w"]) == "a b c"
 
     def test_hylomorphism_circularidade(self):
         from semiomorfologia.motor.hylomorphism import HylomorphismEngine
@@ -150,8 +155,10 @@ class TestMapReduce:
         from semiomorfologia.motor.mapreduce_engine import MapReduceEngine
         engine = MapReduceEngine()
         resultado = engine.reduce_contract(["a b c", "a b c", "a b c"])
-        assert resultado['G'] == "a b c"
+        assert resultado['G'] == ""  # Proposição 3: instâncias idênticas
+        assert resultado['estado'] == "nao_identificavel"
         assert resultado['n'] == 3
+        assert engine.reduce_contract(["x a b c y", "z a b c w"])['G'] == "a b c"
 
     def test_mapreduce_pipeline(self):
         from semiomorfologia.motor.mapreduce_engine import MapReduceEngine

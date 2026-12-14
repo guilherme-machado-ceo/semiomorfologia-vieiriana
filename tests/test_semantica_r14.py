@@ -346,7 +346,10 @@ def test_integracao_com_mapreduce_e_hylomorphism_exercita_caminho_lexical():
     resultado = mapreduce.mapreduce("G", [("alfa", "x"), ("beta", "y")], n_workers=1)
 
     assert resultado["n"] == 2
-    assert HylomorphismEngine().abstract(["alfa", "beta"]) in {"alfa", "beta"}
+    # ABSTRACT não promove a instância mais central a G (PANV-MATH-CORRECTION-01).
+    from semiomorfologia.motor.operadores import InvarianteNaoIdentificado
+    with pytest.raises(InvarianteNaoIdentificado):
+        HylomorphismEngine().abstract(["alfa", "beta"])
 
 
 def test_cache_denso_promove_hit_e_nao_repete_encode(tmp_path, monkeypatch):

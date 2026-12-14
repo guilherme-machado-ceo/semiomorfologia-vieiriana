@@ -70,7 +70,8 @@ class TestAPI(unittest.TestCase):
     def test_fame(self):
         r = self.client.post("/api/fame", json={"pontuacao": 0.85})
         self.assertEqual(r.status_code, 200)
-        self.assertGreater(r.json()["fame"], 0)
+        self.assertIsNone(r.json()["fame"])
+        self.assertEqual(r.json()["estado"], "not_evaluated")
 
     def test_fame_batch(self):
         r = self.client.post("/api/fame/batch", json=[0.5, 0.7, 0.9])
