@@ -175,14 +175,16 @@ def contract(serie: Union[Serie, Sequence[str]], politica: Politica = PADRAO
 
 # --- ABSTRACT --------------------------------------------------------------------
 
+def _avaliar_restricao(rho: Restricao, expressao: str) -> bool:
+    ok = rho(expressao)
+    if not isinstance(ok, bool):
+        raise ErroOperador("restrição de 𝒫 deve devolver bool")
+    return ok
+
+
 def _aceita(expressao: str, P: Sequence[Restricao]) -> bool:
-    for rho in P:
-        ok = rho(expressao)
-        if not isinstance(ok, bool):
-            raise ErroOperador("restrição de 𝒫 deve devolver bool")
-        if not ok:
-            return False
-    return True
+    """Aceita se nenhuma ρ ∈ 𝒫 for violada; para na primeira violação."""
+    return all(_avaliar_restricao(rho, expressao) for rho in P)
 
 
 def abstract(expressoes: Sequence[str], P: Sequence[Restricao] = (),
