@@ -1,12 +1,20 @@
 """
-ABSTRACT via K-Means
+Candidato a G via K-Means
 
-Identifica automaticamente o invariante G de um conjunto de instâncias
-usando clustering (K-Means). O centróide do cluster dominante é o
-candidato a G — a abstração máxima do padrão PANVIEIRA.
+O preprint (§7.3) admite clustering na fase ABSTRACT apenas para propor
+candidatos: "o centróide de um cluster ... poderia ser considerado candidato
+para G". Este módulo devolve a instância mais próxima do centróide do cluster
+dominante como *candidato*. Não é o operador ABSTRACT, que está em
+:func:`semiomorfologia.motor.operadores.abstract`; o resultado é uma instância
+inteira, não um invariante extraído.
+
+A chave ``'G'`` é mantida por compatibilidade e tem o mesmo valor de
+``'candidato'``; ``'natureza'`` registra que se trata de um candidato.
 """
 import numpy as np
 from typing import List, Dict, Optional, Tuple
+
+NATUREZA = "candidato_por_agrupamento (não é ABSTRACT formal)"
 
 
 class AbstractKMeans:
@@ -42,6 +50,8 @@ class AbstractKMeans:
 
         if n <= 1:
             return {
+                'natureza': NATUREZA,
+                'candidato': instancias[0] if instancias else '',
                 'G': instancias[0] if instancias else '',
                 'cluster_labels': [0] * n,
                 'n_clusters': 1,
@@ -83,6 +93,8 @@ class AbstractKMeans:
             ]))
 
             return {
+                'natureza': NATUREZA,
+                'candidato': instancias[melhor_idx],
                 'G': instancias[melhor_idx],
                 'cluster_labels': labels.tolist(),
                 'n_clusters': k,
@@ -102,6 +114,8 @@ class AbstractKMeans:
                     melhor_sim = sim
                     melhor_idx = i
             return {
+                'natureza': NATUREZA,
+                'candidato': instancias[melhor_idx],
                 'G': instancias[melhor_idx],
                 'cluster_labels': [0] * n,
                 'n_clusters': 1,

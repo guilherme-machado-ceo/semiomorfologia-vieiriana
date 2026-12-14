@@ -272,22 +272,23 @@ def test_instancias_duplicadas_legitimas_sao_preservadas():
     assert resultado == ["duplicada", "duplicada", "duplicada"]
 
 
-def test_falha_operacional_da_reducao_semantica_e_propagada(monkeypatch):
+def test_reducao_sem_invariante_nao_consulta_backend_semantico(monkeypatch):
+    # A aproximação semântica deixou de existir em CONTRACT
+    # (PANV-MATH-CORRECTION-01): sem invariante, o estado é explícito e
+    # nenhuma instância é promovida a G.
     class MotorQueFalha:
         def vetorizar(self, _instancia):
             raise OSError("backend indisponível")
 
-    monkeypatch.setattr(
-        "semiomorfologia.motor.mapreduce_engine.extrair_invariante", lambda _instancias: ""
-    )
     monkeypatch.setitem(
         __import__("sys").modules,
         "semiomorfologia.similaridade.semantica",
         SimpleNamespace(MotorSemantico=MotorQueFalha),
     )
 
-    with pytest.raises(OSError, match="backend indisponível"):
-        MapReduceEngine().reduce_contract(["alfa", "beta"])
+    resultado = MapReduceEngine().reduce_contract(["alfa", "beta"])
+    assert resultado["G"] == ""
+    assert resultado["estado"] == "sem_invariante"
 
 
 @pytest.mark.parametrize("workers", [1, 3])

@@ -1,19 +1,32 @@
 """
 Hylomorfismo PANVIEIRA
 
-Implementação das operações ABSTRACT e EXPAND como catamorfismo (fold)
-e anamorfismo (unfold), respectivamente. PANVIEIRA como hylomorfismo:
-  unfold(G) -> [S1⊗G⊗C1, ..., Sn⊗G⊗Cn] -> fold(instances) -> G
+Implementação das operações EXPAND e CONTRACT como anamorfismo (unfold)
+e catamorfismo (fold), respectivamente. PANVIEIRA como hylomorfismo:
+  unfold(G) -> SERIALIZE -> fold(série) -> G
 
 O hylomorfismo é a composição de um anamorfismo (geração/expansão)
 com um catamorfismo (redução/extração), capturando a circularidade
-iterativa do padrão vieiriano: G -> EXPAND -> CONTRACT -> G.
+iterativa do padrão vieiriano: G -> EXPAND -> SERIALIZE -> CONTRACT -> G
+(Proposição 8). Os operadores formais estão em
+:mod:`semiomorfologia.motor.operadores`.
 """
-from typing import List, Dict, Callable, Any, Optional, Tuple
-from functools import reduce
-import numpy as np
+from typing import Any, Callable, Dict, List, Optional, Sequence, Tuple
 
 from .invariante import extrair_invariante
+from .mapreduce_engine import MapReduceEngine
+from .operadores import (
+    IDENTIFICADO,
+    InvarianteAmbiguo,
+    InvarianteNaoIdentificado,
+    ResultadoAbstract,
+    ResultadoInvariante,
+    Restricao,
+    abstract as abstract_formal,
+    contract_texto,
+    diagnosticar_identificacao,
+    serialize,
+)
 
 
 class HylomorphismEngine:
@@ -22,14 +35,16 @@ class HylomorphismEngine:
 
     Mapeia as 4 operações para o paradigma funcional:
         - EXPAND como anamorfismo (unfold): G -> [e1, ..., en]
+        - SERIALIZE como projeção do conjunto numa sequência
         - CONTRACT como catamorfismo (fold): [e1, ..., en] -> G
-        - ABSTRACT como catamorfismo sobre instâncias arbitrárias
-        - CIRCLE como hylomorfismo: fold ∘ unfold
+        - ABSTRACT sobre expressões arbitrárias, sob 𝒫
+        - CIRCLE como hylomorfismo: fold ∘ serialize ∘ unfold
     """
 
     def __init__(self, compor: Optional[Callable] = None,
                  reduzir: Optional[Callable] = None):
         self.compor = compor or self._compor_padrao
+        self._reduzir_externo = reduzir
         self.reduzir = reduzir or self._reduzir_padrao
         self._historico = []
 
@@ -38,96 +53,98 @@ class HylomorphismEngine:
         return f"{s} {g} {c}"
 
     def _reduzir_padrao(self, instancias: List[str]) -> str:
-        """
-        Redução padrão (CONTRACT): extrai o invariante G como a maior
-        subsequência contígua de tokens comum a todas as instâncias.
-
-        Com uma única instância, G não é identificável e a própria instância
-        é devolvida (ver semiomorfologia.motor.invariante).
-        """
+        """Redução padrão (CONTRACT): ver :func:`extrair_invariante`."""
         return extrair_invariante(instancias)
 
     def unfold(self, g: str, pares: List[Tuple[str, str]]) -> List[str]:
         """
         Anamorfismo (EXPAND): G -> [S1⊗G⊗C1, ..., Sn⊗G⊗Cn]
 
-        Gera instâncias por composição do invariante G com cada par (Sᵢ, Cᵢ).
-        Equivalente a map(lambda (s,c): compor(s, g, c), pares).
+        Usa a mesma política de falhas do MapReduce: todos os pares são
+        avaliados e qualquer falha resulta em ``ErroExpansao``.
         """
-        return [self.compor(s, g, c) for s, c in pares]
+        if not isinstance(g, str) or not g.strip():
+            raise ValueError("G deve ser uma cadeia não vazia (Definição 1)")
+        engine = MapReduceEngine(compor=self.compor, n_workers=1)
+        parciais, falhas = engine._expandir_sequencialmente(g, list(pares))
+        if falhas:
+            engine._lancar_falhas(falhas, parciais)
+        return [instancia for instancia in parciais if instancia is not None]
 
     def fold(self, instancias: List[str]) -> str:
         """
         Catamorfismo (CONTRACT): [e1, ..., en] -> G
 
-        Reduz a série expandida ao genérico G.
-        Equivalente a reduce(abstract, instancias).
+        Devolve "" quando G não é identificável e lança
+        :class:`InvarianteAmbiguo` quando há mais de um candidato.
         """
         return self.reduzir(instancias)
 
+    def fold_detalhado(self, instancias: Sequence[str]) -> ResultadoInvariante:
+        """CONTRACT com estado, candidatos e diferenciadores preservados."""
+        return contract_texto(list(instancias))
+
     def abstract(self, instancias: List[str]) -> str:
         """
-        ABSTRACT como catamorfismo: extrai G de instâncias arbitrárias.
-        Versão semântica:usa similaridade para encontrar o termo mais central.
+        ABSTRACT: extrai G de expressões arbitrárias.
+
+        Não há aproximação semântica nem escolha da instância mais central:
+        se G não for identificável, lança :class:`InvarianteNaoIdentificado`
+        (ou :class:`InvarianteAmbiguo`) com o resultado detalhado.
         """
-        if not instancias:
-            return ""
-        if len(instancias) == 1:
-            return instancias[0]
+        r = self.abstract_detalhado(instancias).invariante
+        if r.estado == IDENTIFICADO:
+            return r.G
+        if r.estado == "ambiguo":
+            raise InvarianteAmbiguo(r)
+        raise InvarianteNaoIdentificado(r)
 
-        # 1) Invariante sintático: subsequência comum a todas as instâncias
-        g = extrair_invariante(instancias)
-        if g:
-            return g
-
-        # 2) Sem token comum: aproximação semântica (instância mais central)
-        try:
-            from semiomorfologia.similaridade.semantica import MotorSemantico
-            motor = MotorSemantico()
-            embeddings = [motor.vetorizar(inst) for inst in instancias]
-            embeddings_validos = [(inst, emb) for inst, emb in zip(instancias, embeddings) if emb is not None]
-
-            if len(embeddings_validos) >= 2:
-                mats = [np.array(emb) for _, emb in embeddings_validos]
-                centroidoide = np.mean(mats, axis=0)
-                # G = instância mais próxima do centróide
-                melhor_idx = 0
-                melhor_sim = -1
-                for i, mat in enumerate(mats):
-                    norm = np.linalg.norm(mat)
-                    norm_c = np.linalg.norm(centroidoide)
-                    if norm > 0 and norm_c > 0:
-                        sim = np.dot(mat, centroidoide) / (norm * norm_c)
-                        if sim > melhor_sim:
-                            melhor_sim = sim
-                            melhor_idx = i
-                return embeddings_validos[melhor_idx][0]
-        except Exception:
-            pass
-
-        # Fallback: instância mais frequente
-        return self.fold(instancias)
+    def abstract_detalhado(self, instancias: Sequence[str],
+                           P: Sequence[Restricao] = ()) -> ResultadoAbstract:
+        """ABSTRACT com filtragem por 𝒫 e realização de G por instância."""
+        return abstract_formal(list(instancias), P)
 
     def hylomorphism(self, g: str, pares: List[Tuple[str, str]]) -> Dict[str, Any]:
         """
-        Hylomorfismo completo: fold ∘ unfold
+        Hylomorfismo completo: fold ∘ serialize ∘ unfold
 
-        Executa a circularidade: G -> EXPAND -> SERIALIZE -> CONTRACT -> G.
-        Verifica a invariância de G (Proposição 1).
+        Executa a circularidade G -> EXPAND -> SERIALIZE -> CONTRACT -> G.
+        CONTRACT recebe apenas a série; G não lhe é fornecido.
 
         Returns:
-            Dict com 'G_original', 'instancias', 'G_recuperado', 'invariante'
+            Dict com 'G_original', 'instancias', 'G_recuperado', 'invariante',
+            'n_instancias', 'estado', 'motivo', 'candidatos', 'diferenciadores'
+            e 'diagnostico' (condições necessárias de recuperação exata).
         """
+        if not pares:
+            raise ValueError("o hylomorfismo requer ao menos um par (Sᵢ, Cᵢ)")
         instancias = self.unfold(g, pares)
-        g_recuperado = self.fold(instancias)
-        invariante = (g == g_recuperado)
+        serie = serialize(instancias)
 
+        if self._reduzir_externo is not None:
+            g_recuperado = self._reduzir_externo(list(serie.instancias))
+            detalhe = None
+            estado, motivo, candidatos, diferenciadores = (
+                "reducao_externa", "redução fornecida pelo chamador", (), ())
+        else:
+            detalhe = contract_texto(serie)
+            g_recuperado = detalhe.G or ""
+            estado, motivo = detalhe.estado, detalhe.motivo
+            candidatos, diferenciadores = detalhe.candidatos, detalhe.diferenciadores
+
+        identificado = estado in (IDENTIFICADO, "reducao_externa") and bool(g_recuperado)
         resultado = {
             'G_original': g,
             'instancias': instancias,
             'G_recuperado': g_recuperado,
-            'invariante': invariante,
-            'n_instancias': len(instancias)
+            'invariante': identificado and g_recuperado.split() == g.split(),
+            'n_instancias': len(instancias),
+            'estado': estado,
+            'motivo': motivo,
+            'candidatos': list(candidatos),
+            'diferenciadores': [list(p) for p in diferenciadores],
+            'serie_criterio': serie.criterio,
+            'diagnostico': diagnosticar_identificacao(g, pares),
         }
 
         self._historico.append(resultado)
@@ -135,16 +152,22 @@ class HylomorphismEngine:
 
     def circle(self, g: str, pares: List[Tuple[str, str]], n_iter: int = 1) -> List[Dict]:
         """
-        CIRCULARIDADE: executa o hylomorfismo n vezes.
+        CIRCULARIDADE: executa o hylomorfismo até n vezes.
         Cada ciclo usa o G_recuperado como entrada do próximo.
 
-        Propriedade esperada: G se mantém invariante a cada iteração.
+        Cada resultado recebe 'iteracao' e 'ponto_fixo' (G_recuperado igual
+        ao G de entrada do ciclo). A iteração para quando G não é
+        identificado, porque não há G para o ciclo seguinte.
         """
         resultados = []
         g_atual = g
-        for _ in range(n_iter):
+        for i in range(n_iter):
             res = self.hylomorphism(g_atual, pares)
+            res['iteracao'] = i + 1
+            res['ponto_fixo'] = res['invariante']
             resultados.append(res)
+            if not res['G_recuperado']:
+                break
             g_atual = res['G_recuperado']
         return resultados
 
