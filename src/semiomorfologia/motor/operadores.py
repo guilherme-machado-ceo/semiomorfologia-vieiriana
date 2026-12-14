@@ -25,6 +25,7 @@ from __future__ import annotations
 import numbers
 from typing import Callable, Iterable, List, Optional, Sequence, Tuple, Union
 
+from .contract_segmentado import contract_segmentado  # noqa: F401  (API pública)
 from .identificacao import chaves, identificar, validar_textos
 from .tipos_operadores import (  # noqa: F401  (reexportados como API pública)
     AMBIGUO,
@@ -118,18 +119,22 @@ def _indice(valor: object) -> int:
     return int(valor)
 
 
+def _permutacao_explicita(n: int, ordem: object) -> List[int]:
+    if isinstance(ordem, (str, bytes)):
+        raise ErroOperador("ordem deve ser uma sequência de índices inteiros")
+    perm = [_indice(i) for i in ordem]  # type: ignore[union-attr]
+    if sorted(perm) != list(range(n)):
+        raise ErroOperador("ordem não é uma permutação dos índices do conjunto")
+    return perm
+
+
 def _permutacao(insts: List[str], ordem: Ordem) -> Tuple[List[int], str]:
     n = len(insts)
     if ordem is None:
         return list(range(n)), "ordem_de_geracao"
     if callable(ordem):
         return sorted(range(n), key=lambda i: ordem(insts[i])), "chave"
-    if isinstance(ordem, (str, bytes)):
-        raise ErroOperador("ordem deve ser uma sequência de índices inteiros")
-    perm = [_indice(i) for i in ordem]
-    if sorted(perm) != list(range(n)):
-        raise ErroOperador("ordem não é uma permutação dos índices do conjunto")
-    return perm, "permutacao_explicita"
+    return _permutacao_explicita(n, ordem), "permutacao_explicita"
 
 
 def serialize(conjunto: Union[ConjuntoExpandido, Sequence[str]], ordem: Ordem = None) -> Serie:
@@ -166,67 +171,6 @@ def contract(serie: Union[Serie, Sequence[str]], politica: Politica = PADRAO
     if isinstance(serie, Serie):
         serie = serie.instancias
     return identificar(serie, politica)
-
-
-def _validar_segmentadas(instancias: object) -> List[InstanciaSegmentada]:
-    if isinstance(instancias, (str, bytes)):
-        raise ErroOperador("esperada uma sequência de InstanciaSegmentada")
-    insts = list(instancias)  # type: ignore[call-overload]
-    if any(not isinstance(i, InstanciaSegmentada) for i in insts):
-        raise ErroOperador("esperadas instâncias InstanciaSegmentada")
-    return insts
-
-
-def _papeis(insts: List[InstanciaSegmentada], politica: Politica) -> List[Tuple[str, str]]:
-    return [(" ".join(chaves(i.S, politica.normalizacao)),
-             " ".join(chaves(i.C, politica.normalizacao))) for i in insts]
-
-
-def _condicao_segmentada(insts: List[InstanciaSegmentada], politica: Politica
-                         ) -> Optional[Tuple[str, str]]:
-    """Mesmas condições do CONTRACT textual: Prop. 3, Def. 4 e Def. 2 (nesta ordem)."""
-    papeis = _papeis(insts, politica)
-    verificacoes = (
-        (lambda: len(insts) < 2,
-         NAO_IDENTIFICAVEL, "menos de duas instâncias (Proposição 3)"),
-        (lambda: len(set(papeis)) == 1,
-         NAO_IDENTIFICAVEL, "instâncias idênticas (Proposição 3)"),
-        (lambda: not all(s and c for s, c in papeis),
-         SEM_INVARIANTE, "Sᵢ ou Cᵢ vazio (Definição 4)"),
-        (lambda: politica.exigir_variacao_S and len({s for s, _ in papeis}) == 1,
-         SEM_INVARIANTE, "Sᵢ constantes (Definição 2); ver exigir_variacao_S"),
-    )
-    return next(((estado, motivo) for falha, estado, motivo in verificacoes if falha()), None)
-
-
-def contract_segmentado(instancias: Sequence[InstanciaSegmentada],
-                        normalizacao: str = "exata", exigir_variacao_S: bool = True
-                        ) -> ResultadoInvariante:
-    """CONTRACT por redução de estruturas com papéis conhecidos (SPEC §4.4).
-
-    G é o componente comum às instâncias com G explícito; instâncias com G
-    elidido não o contradizem. O resultado tem ``modo = reducao_segmentada``:
-    G é fornecido pela segmentação, não descoberto.
-    """
-    politica = Politica(normalizacao, None, exigir_variacao_S)
-    insts = _validar_segmentadas(instancias)
-
-    def resultado(estado, g=None, cands=(), motivo="", decs=()):
-        return ResultadoInvariante(estado, g, tuple(cands), motivo, len(insts), normalizacao,
-                                   tuple(decs), None, REDUCAO_SEGMENTADA)
-
-    falha = _condicao_segmentada(insts, politica)
-    if falha:
-        return resultado(falha[0], motivo=falha[1])
-    explicitos = sorted({" ".join(chaves(i.G, normalizacao)) for i in insts
-                         if i.G is not None and chaves(i.G, normalizacao)})
-    if not explicitos:
-        return resultado(NAO_IDENTIFICAVEL, motivo="G elidido em todas as instâncias")
-    if len(explicitos) > 1:
-        return resultado(SEM_INVARIANTE, cands=explicitos, motivo="Gs explícitos divergentes")
-    decs = [Decomposicao("unica", i.S, i.G, i.C, 1) for i in insts]
-    return resultado(IDENTIFICADO, explicitos[0], explicitos,
-                     "G fornecido pela segmentação (redução, não inferência)", decs)
 
 
 # --- ABSTRACT --------------------------------------------------------------------
@@ -268,6 +212,7 @@ def _validar_P(P: object) -> None:
 def _equivalencia_generica(r: ResultadoInvariante, abst: Tuple[Optional[str], ...],
                            politica: Politica) -> bool:
     """Proposição 2: todas as realizações de G têm a mesma chave."""
-    if not r.identificado or not abst or None in abst:
+    realizadas = r.identificado and bool(abst)
+    if not realizadas or None in abst:
         return False
     return len({" ".join(chaves(a, politica.normalizacao)) for a in abst}) == 1

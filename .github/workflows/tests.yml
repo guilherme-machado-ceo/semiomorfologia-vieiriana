@@ -48,7 +48,7 @@ jobs:
           python -m venv /tmp/fumaca
           /tmp/fumaca/bin/pip install -q --require-hashes -r requirements-docker.lock
           /tmp/fumaca/bin/pip install -q --no-deps .
-          cd /tmp && /tmp/fumaca/bin/python -c "import semiomorfologia.api.app as a; import pathlib; assert (pathlib.Path(a.__file__).parents[1] / 'web' / 'dados' / 'concordancia.json').exists(); from semiomorfologia.motor import circularidade, identificacao, operadores, tipos_operadores; assert operadores.contract_texto(['a g b', 'c g d']).G == 'g'; print('ok')"
+          cd /tmp && /tmp/fumaca/bin/python -c "import semiomorfologia.api.app as a; import pathlib; assert (pathlib.Path(a.__file__).parents[1] / 'web' / 'dados' / 'concordancia.json').exists(); from semiomorfologia.motor import circularidade, contract_segmentado, identificacao, operadores, tipos_operadores; assert operadores.contract_texto(['a g b', 'c g d']).G == 'g'; print('ok')"
 
   baseline:
     runs-on: ubuntu-latest

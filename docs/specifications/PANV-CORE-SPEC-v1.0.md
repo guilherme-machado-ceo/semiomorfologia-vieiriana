@@ -5,7 +5,7 @@
 | Versão | 1.0 (baseline da PR #26) |
 | Estado | Normativa para os testes desta release |
 | Escopo | Instanciação textual dos operadores ABSTRACT, EXPAND, SERIALIZE, CONTRACT (textual e segmentado), composição e circularidade; contratos experimentais de TAP-PAN, CSI e FAME |
-| Implementação | `src/semiomorfologia/motor/{tipos_operadores,identificacao,operadores,circularidade}.py`; motores `hylomorphism.py`, `mapreduce_engine.py`; `similaridade/{tap_pan,csi,validacao_vetorial}.py`; `avaliacao/fame.py` |
+| Implementação | `src/semiomorfologia/motor/{tipos_operadores,identificacao,operadores,contract_segmentado,circularidade}.py`; motores `hylomorphism.py`, `mapreduce_engine.py`; `similaridade/{tap_pan,csi,validacao_vetorial}.py`; `avaliacao/fame.py` |
 | Fontes teóricas | Preprint PANVIEIRA (DOI 10.5281/zenodo.20367826; §3.3–3.6, §4.1–4.3, §7.3) e `docs/TEORIA.md` §2.1 |
 | Governança | Alterações seguem `docs/assurance/PANV-ENGINEERING-GOVERNANCE.md` |
 
