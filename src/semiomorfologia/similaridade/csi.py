@@ -12,27 +12,45 @@ do :class:`MotorSemantico`, cuja proveniência acompanha o resultado. Um
 TF-IDF reajustado a cada lista mudaria o espaço a cada amostra e, por
 construção, daria o menor peso aos termos comuns a todas as instâncias,
 isto é, a G.
+
+Componente EXPERIMENTAL (SPEC §6). O limiar τ = p75 da distribuição nula
+corresponde, pelo preprint, a um nível nominal de 0,25; não equivale à
+significância convencional (REV-05). O valor-p de Monte Carlo é reportado
+como diagnóstico. Evidência insuficiente nunca é classificada como negativa.
 """
 import numpy as np
 from typing import Callable, List, Optional, Sequence, Tuple
 
+from semiomorfologia.similaridade.validacao_vetorial import (
+    centroide_degenerado,
+    tem_norma_nula,
+    validar_cadeias,
+    validar_matriz,
+    validar_vetor,
+)
+
 CALCULADO = "calculado"
 INSUFICIENTE = "evidencia_insuficiente"
+
+Phi = Callable[[str], Optional[Sequence[float]]]
 
 
 class ResultadoCSI:
     """Resultado da análise de CSI."""
-    def __init__(self, csi: Optional[float], tau: Optional[float], significativo: bool,
-                 csi_por_instancia: List[float], categoria: str,
-                 estado: str = CALCULADO, motivo: str = "",
+    def __init__(self, csi: Optional[float], tau: Optional[float],
+                 significativo: Optional[bool], csi_por_instancia: List[float],
+                 categoria: str, estado: str = CALCULADO, motivo: str = "",
                  categoria_fundamentada: Optional[str] = None,
-                 proveniencia_espaco: Optional[dict] = None, n_nulos: int = 0):
+                 proveniencia_espaco: Optional[dict] = None, n_nulos: int = 0,
+                 p_monte_carlo: Optional[float] = None, nivel_nominal: Optional[float] = None):
         self.csi = csi
         self.tau = tau
+        # True se CSI > τ; False se não; None quando a evidência é insuficiente
         self.significativo = significativo
         self.csi_por_instancia = csi_por_instancia
-        # "significativo" (CSI > τ), "parcial" (0,75τ ≤ CSI ≤ τ) ou "insignificante".
-        # A fronteira 0,75τ não está definida no preprint; ver categoria_fundamentada.
+        # "significativo" (CSI > τ), "parcial" (0,75τ ≤ CSI ≤ τ), "insignificante"
+        # ou "evidencia_insuficiente". A fronteira 0,75τ não está definida no
+        # preprint; ver categoria_fundamentada.
         self.categoria = categoria
         self.estado = estado
         self.motivo = motivo
@@ -40,6 +58,10 @@ class ResultadoCSI:
         self.categoria_fundamentada = categoria_fundamentada
         self.proveniencia_espaco = proveniencia_espaco or {}
         self.n_nulos = n_nulos
+        # (1 + #{CSI_nulo >= CSI}) / (B + 1): diagnóstico, não critério do preprint
+        self.p_monte_carlo = p_monte_carlo
+        # 1 - percentil/100: nível nominal do limiar τ (0,25 para p75)
+        self.nivel_nominal = nivel_nominal
 
 
 class CSICalculador:
@@ -72,53 +94,63 @@ class CSICalculador:
             self._motor = MotorSemantico()
         return self._motor
 
-    def calcular(self, instancias: List[str],
-                 embeddings: Optional[np.ndarray] = None,
-                 vetorizar: Optional[Callable[[str], Optional[Sequence[float]]]] = None
-                 ) -> ResultadoCSI:
+    def calcular(self, instancias: List[str], embeddings: Optional[np.ndarray] = None,
+                 vetorizar: Optional[Phi] = None) -> ResultadoCSI:
         """
         Calcula CSI para um conjunto de instâncias.
 
         Args:
-            instancias: Lista de instâncias eᵢ = Sᵢ ⊗ G ⊗ Cᵢ
+            instancias: Sequência de instâncias eᵢ = Sᵢ ⊗ G ⊗ Cᵢ
             embeddings: Matriz (n, d) já calculada pelo chamador (opcional)
             vetorizar: φ do chamador, usada para as listas nulas quando
                 ``embeddings`` é fornecido. Sem ela, τ não pode ser estimado
                 no mesmo espaço e o resultado registra evidência insuficiente.
 
-        Returns:
-            ResultadoCSI com valor, limiar τ, estado e classificação
+        Raises:
+            ValueError: entradas malformadas ou espaços vetoriais incompatíveis.
         """
-        n = len(instancias)
+        instancias = validar_cadeias(instancias, "instancias")
+        phi, proveniencia, matriz = self._observacao(instancias, embeddings, vetorizar)
+        falha = self._insuficiencia_observada(instancias, matriz)
+        if falha:
+            return self._insuficiente(falha, proveniencia)
+
+        csi, por_instancia = self._calcular_csi(matriz)
+        if phi is None:
+            return self._insuficiente("φ indisponível para as listas nulas; τ não estimável "
+                                      "no mesmo espaço", proveniencia, csi, por_instancia)
+        nulos = self._csi_nulos(instancias, phi, matriz.shape[1])
+        if not nulos:
+            return self._insuficiente("vocabulário insuficiente para a distribuição nula",
+                                      proveniencia, csi, por_instancia)
+        return self._classificar(csi, por_instancia, nulos, proveniencia)
+
+    # --- etapas -------------------------------------------------------------
+
+    def _observacao(self, instancias, embeddings, vetorizar):
         if embeddings is None:
             phi = self.motor.vetorizar
-            proveniencia = self.motor.proveniencia()
-            embeddings = self._vetorizar_com(phi, instancias)
-        else:
-            phi = vetorizar
-            proveniencia = {"modalidade": "fornecido_pelo_chamador", "identidade": "unknown"}
-            embeddings = np.array(embeddings, dtype=float)
+            return phi, self.motor.proveniencia(), self._vetorizar_com(phi, instancias, None)
+        proveniencia = {"modalidade": "fornecido_pelo_chamador", "identidade": "unknown"}
+        return vetorizar, proveniencia, validar_matriz(embeddings, len(instancias))
 
-        def insuficiente(motivo, csi=None, por_inst=()):
-            return ResultadoCSI(csi, None, False, [float(c) for c in por_inst],
-                                "insignificante", INSUFICIENTE, motivo,
-                                INSUFICIENTE, proveniencia)
+    @staticmethod
+    def _insuficiencia_observada(instancias, matriz) -> Optional[str]:
+        if len(instancias) < 2:
+            return "menos de duas instâncias"
+        if matriz is None or tem_norma_nula(matriz):
+            return "instância sem representação vetorial"
+        if centroide_degenerado(matriz):
+            return "centróide degenerado (norma nula)"
+        return None
 
-        if n < 2:
-            return insuficiente("menos de duas instâncias")
-        if embeddings is None or np.any(np.linalg.norm(embeddings, axis=1) == 0):
-            return insuficiente("instância sem representação vetorial")
+    def _insuficiente(self, motivo, proveniencia, csi=None, por_inst=()):
+        return ResultadoCSI(csi, None, None, [float(c) for c in por_inst], INSUFICIENTE,
+                            INSUFICIENTE, motivo, INSUFICIENTE, proveniencia,
+                            nivel_nominal=1 - self.percentil / 100)
 
-        csi, csi_por_instancia = self._calcular_csi(embeddings)
-        if phi is None:
-            return insuficiente("φ indisponível para as listas nulas; τ não estimável "
-                                "no mesmo espaço", csi, csi_por_instancia)
-
-        tau, n_nulos = self._estimar_tau(instancias, phi)
-        if tau is None:
-            return insuficiente("vocabulário insuficiente para a distribuição nula",
-                                csi, csi_por_instancia)
-
+    def _classificar(self, csi, por_instancia, nulos, proveniencia) -> ResultadoCSI:
+        tau = float(np.percentile(nulos, self.percentil))
         significativo = csi > tau
         if significativo:
             categoria = "significativo"
@@ -126,74 +158,60 @@ class CSICalculador:
             categoria = "parcial"
         else:
             categoria = "insignificante"
-
+        p_mc = (1 + sum(1 for c in nulos if c >= csi)) / (len(nulos) + 1)
         return ResultadoCSI(
-            csi=float(csi),
-            tau=float(tau),
-            significativo=significativo,
-            csi_por_instancia=[float(c) for c in csi_por_instancia],
-            categoria=categoria,
-            estado=CALCULADO,
-            motivo=f"τ = p{self.percentil:g} de {n_nulos} listas nulas",
+            csi=float(csi), tau=tau, significativo=significativo,
+            csi_por_instancia=[float(c) for c in por_instancia], categoria=categoria,
+            estado=CALCULADO, motivo=f"τ = p{self.percentil:g} de {len(nulos)} listas nulas",
             categoria_fundamentada="acima_de_tau" if significativo else "nao_acima_de_tau",
-            proveniencia_espaco=proveniencia,
-            n_nulos=n_nulos,
-        )
+            proveniencia_espaco=proveniencia, n_nulos=len(nulos),
+            p_monte_carlo=float(p_mc), nivel_nominal=1 - self.percentil / 100)
 
     @staticmethod
-    def _vetorizar_com(phi, textos: List[str]) -> Optional[np.ndarray]:
+    def _vetorizar_com(phi: Phi, textos: List[str], dim: Optional[int]) -> Optional[np.ndarray]:
         vetores = [phi(t) for t in textos]
         if any(v is None for v in vetores):
             return None
-        return np.array(vetores, dtype=float)
+        if dim is None:
+            dim = np.asarray(vetores[0], dtype=float).shape[0]
+        return np.array([validar_vetor(v, dim) for v in vetores], dtype=float)
 
     def _calcular_csi(self, embeddings: np.ndarray) -> Tuple[float, List[float]]:
         """
         CSI = (1/n) Σ sim(φ(eᵢ), ē_φ)
         onde sim é similaridade cosseno e ē_φ é o centróide semântico.
         """
-        n = embeddings.shape[0]
-        centroidoide = np.mean(embeddings, axis=0)
-        norm_c = np.linalg.norm(centroidoide)
+        centroide = np.mean(embeddings, axis=0)
+        norm_c = np.linalg.norm(centroide)
+        por_instancia = [
+            float(np.clip(np.dot(e, centroide) / (np.linalg.norm(e) * norm_c), -1.0, 1.0))
+            for e in embeddings
+        ]
+        return float(np.mean(por_instancia)), por_instancia
 
-        csi_por_instancia = []
-        for i in range(n):
-            emb = embeddings[i]
-            norm_e = np.linalg.norm(emb)
-            if norm_e > 0 and norm_c > 0:
-                cosseno = float(np.clip(np.dot(emb, centroidoide) / (norm_e * norm_c), -1.0, 1.0))
-            else:
-                cosseno = 0.0
-            csi_por_instancia.append(cosseno)
-
-        csi = float(np.mean(csi_por_instancia))
-        return csi, csi_por_instancia
-
-    def _estimar_tau(self, instancias: List[str], phi) -> Tuple[Optional[float], int]:
-        """
-        Estima τ = p₇₅ da distribuição nula.
-
-        Sob H₀: listas do mesmo tamanho (n instâncias, cada uma com o número
-        de tokens da instância observada correspondente) sorteadas com
-        reposição do vocabulário observado, vetorizadas pela mesma φ.
-        """
+    def _csi_nulos(self, instancias: List[str], phi: Phi, dim: int) -> List[float]:
+        """CSIs sob H₀: listas do mesmo tamanho (tokens por instância) sorteadas
+        com reposição do vocabulário observado, vetorizadas pela mesma φ."""
         rng = np.random.RandomState(self.sementes)
         palavras = sorted({p for inst in instancias for p in inst.split()})
         tamanhos = [len(inst.split()) for inst in instancias]
         if not palavras or min(tamanhos) < 1:
-            return None, 0
-
-        csi_nulos = []
+            return []
+        nulos = []
         for _ in range(self.n_bootstrap):
             lista = [' '.join(rng.choice(palavras, t)) for t in tamanhos]
-            emb = self._vetorizar_com(phi, lista)
-            if emb is None or np.any(np.linalg.norm(emb, axis=1) == 0):
+            emb = self._vetorizar_com(phi, lista, dim)
+            if emb is None or tem_norma_nula(emb) or centroide_degenerado(emb):
                 continue
-            csi_null, _ = self._calcular_csi(emb)
-            csi_nulos.append(csi_null)
-        if not csi_nulos:
+            nulos.append(self._calcular_csi(emb)[0])
+        return nulos
+
+    def _estimar_tau(self, instancias: List[str], phi: Phi) -> Tuple[Optional[float], int]:
+        """τ = p75 das CSIs nulas (mantido para compatibilidade)."""
+        nulos = self._csi_nulos(instancias, phi, None)
+        if not nulos:
             return None, 0
-        return float(np.percentile(csi_nulos, self.percentil)), len(csi_nulos)
+        return float(np.percentile(nulos, self.percentil)), len(nulos)
 
     def _tfidf_embeddings(self, textos: List[str]) -> np.ndarray:
         """TF-IDF ajustado à própria entrada (legado; não é uma função φ fixa)."""

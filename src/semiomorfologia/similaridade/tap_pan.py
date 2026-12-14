@@ -11,6 +11,12 @@ Cada etapa termina num de três estados: ``satisfeita``, ``nao_satisfeita`` ou
 quatro etapas forem satisfeitas, ``nao_aderente`` se alguma não for, e
 ``evidencia_insuficiente`` nos demais casos. Ausência de significância ou
 amostra insuficiente não refutam a estrutura; apenas não a confirmam.
+
+Componente EXPERIMENTAL (SPEC §6): resultados não devem ser publicados como
+evidência de aderência. Questões científicas abertas: REV-02 (etapa 1),
+REV-03 (validade do modelo gaussiano isotrópico da etapa 4), REV-12
+(não rejeição ≠ evidência de independência); ver
+``docs/research/PANV-SCIENTIFIC-BACKLOG.md``.
 """
 import numpy as np
 from typing import Callable, List, Dict, Optional
@@ -18,6 +24,11 @@ from scipy import stats
 from collections import Counter
 
 from semiomorfologia.motor.operadores import IDENTIFICADO, contract_texto
+from semiomorfologia.similaridade.validacao_vetorial import (
+    tem_norma_nula,
+    validar_cadeias,
+    validar_matriz,
+)
 
 SATISFEITA = "satisfeita"
 NAO_SATISFEITA = "nao_satisfeita"
@@ -41,6 +52,8 @@ class ResultadoTAPPAN:
         self.etapa2_p_valor: Optional[float] = None
         self.etapa2_info_mutua: Optional[float] = None
         self.etapa2_estado: Optional[str] = None
+        # "nao_rejeicao": p > α não rejeita a independência; não é evidência positiva dela
+        self.etapa2_interpretacao: str = "nao_rejeicao"
         self.etapa2_motivo: str = ""
         self.etapa3_erros: List[float] = []
         self.etapa3_erro_medio: Optional[float] = None
@@ -50,6 +63,7 @@ class ResultadoTAPPAN:
         self.etapa3_motivo: str = ""
         self.etapa4_aic_pan: Optional[float] = None
         self.etapa4_bic_pan: Optional[float] = None
+        self.etapa4_aicc_pan: Optional[float] = None  # diagnóstico (AIC corrigido)
         self.etapa4_resultados_nulos: Dict[str, Dict[str, float]] = {}
         self.etapa4_amostra_suficiente: Optional[bool] = None
         self.etapa4_nulos_previstos_ausentes = NULOS_PREVISTOS
@@ -113,6 +127,9 @@ class TAPPAN:
             ResultadoTAPPAN com todas as métricas e estados
         """
         resultado = ResultadoTAPPAN()
+        instancias = validar_cadeias(instancias, "instancias")
+        S_labels = validar_cadeias(S_labels, "S_labels")
+        C_labels = validar_cadeias(C_labels, "C_labels")
         n = len(instancias)
         if not (n == len(S_labels) == len(C_labels)):
             raise ValueError("Tamanhos inconsistentes entre instâncias, S e C")
@@ -123,7 +140,7 @@ class TAPPAN:
         else:
             resultado.proveniencia_espaco["etapas_1_e_4"] = {
                 "modalidade": "fornecido_pelo_chamador", "identidade": "unknown"}
-        embeddings = np.array(embeddings, dtype=float)
+        embeddings = validar_matriz(embeddings, n)
 
         g = contract_texto(instancias)
         resultado.G_identificado = g.G if g.estado == IDENTIFICADO else None
@@ -197,7 +214,7 @@ class TAPPAN:
         if n < 2:
             resultado.etapa1_estado, resultado.etapa1_motivo = INSUFICIENTE, "menos de duas instâncias"
             return
-        if np.any(np.linalg.norm(embeddings, axis=1) == 0):
+        if tem_norma_nula(embeddings):
             resultado.etapa1_estado = INSUFICIENTE
             resultado.etapa1_motivo = "instância sem representação vetorial"
             return
@@ -263,7 +280,9 @@ class TAPPAN:
                 f"menor frequência esperada {expected.min():.3f}")
             return
         resultado.etapa2_estado = SATISFEITA if p > self.alpha else NAO_SATISFEITA
-        resultado.etapa2_motivo = f"p = {p:.4f}; α = {self.alpha}"
+        resultado.etapa2_motivo = (f"p = {p:.4f}; α = {self.alpha}; "
+                                   + ("independência não rejeitada (não é evidência positiva)"
+                                      if p > self.alpha else "independência rejeitada"))
 
     @staticmethod
     def _entropia(marginais: np.ndarray) -> float:
@@ -340,53 +359,69 @@ class TAPPAN:
         resultado.etapa3_estado = SATISFEITA if ok else NAO_SATISFEITA
         resultado.etapa3_motivo = f"max εₖ = {max(erros):.4f}; ε₂ = {self.epsilon2}"
 
+    @staticmethod
+    def _criterios_informacao(residuos: float, N: int, k: int) -> Dict[str, float]:
+        """AIC, AICc e BIC do modelo gaussiano isotrópico com N observações escalares.
+
+        -2 log L = N log(RSS / N) + constante; a constante é comum aos modelos
+        ajustados aos mesmos dados e não altera as comparações.
+        """
+        termo = N * np.log(residuos / N)
+        aic = 2 * k + termo
+        aicc = aic + (2 * k * (k + 1)) / (N - k - 1) if N - k - 1 > 0 else float("inf")
+        return {"aic": float(aic), "aicc": float(aicc), "bic": float(k * np.log(N) + termo),
+                "k": k}
+
     def _etapa4_benchmark(self, instancias: List[str], embeddings: np.ndarray,
                            resultado: ResultadoTAPPAN):
         """
         Etapa 4 — Benchmark contra modelos nulos via AIC/BIC.
         Compara o PANVIEIRA contra a média escalar global.
 
-        AIC e BIC exigem n > k + 1 para cada modelo (condição de definição do
-        AIC corrigido); abaixo disso a etapa registra evidência insuficiente.
+        Modelo PANVIEIRA: gaussiano isotrópico com centróide por dimensão
+        (d parâmetros) e uma variância; nulo: média escalar e uma variância.
+        Ambos descrevem as N = n·d coordenadas, e a verossimilhança usa N
+        (REV-03). AIC/BIC exigem N > k + 1; resíduo nulo torna a
+        verossimilhança ilimitada. Nos dois casos a etapa registra evidência
+        insuficiente. A adequação do modelo gaussiano a vetores lexicais
+        normalizados é questão científica aberta (REV-03).
         """
         n, d = embeddings.shape
-
-        # Modelo PANVIEIRA: variância dentro do cluster (intra-classe)
-        centroides = np.mean(embeddings, axis=0)
-        residuos_pan = np.sum((embeddings - centroides) ** 2)
-        k_pan = d + 1  # parâmetros: centróide (d) + variância (1)
-
-        resultado.etapa4_aic_pan = float(2 * k_pan + n * np.log(residuos_pan / n + 1e-10))
-        resultado.etapa4_bic_pan = float(k_pan * np.log(n) + n * np.log(residuos_pan / n + 1e-10))
-
-        # Modelo nulo 1: média global (constante)
-        media_global = np.mean(embeddings)
-        residuos_null1 = np.sum((embeddings - media_global) ** 2)
-        # Média escalar única + variância: 2 parâmetros. Com k = d + 1 nos dois
-        # modelos, AIC_PAN <= AIC_nulo seria identidade algébrica (o centróide
-        # por dimensão nunca tem resíduo maior que a média escalar), e a
-        # etapa 4 não poderia falhar.
-        k_null1 = 2
-        aic_null1 = float(2 * k_null1 + n * np.log(residuos_null1 / n + 1e-10))
-        bic_null1 = float(k_null1 * np.log(n) + n * np.log(residuos_null1 / n + 1e-10))
-
-        resultado.etapa4_resultados_nulos["media_global"] = {
-            "aic": aic_null1, "bic": bic_null1, "k": k_null1
-        }
-        resultado.etapa4_amostra_suficiente = n > max(k_pan, k_null1) + 1
+        N = n * d
+        residuos_pan = float(np.sum((embeddings - np.mean(embeddings, axis=0)) ** 2))
+        residuos_null1 = float(np.sum((embeddings - np.mean(embeddings)) ** 2))
+        # Com k = d + 1 nos dois modelos, AIC_PAN <= AIC_nulo seria identidade
+        # algébrica (o centróide por dimensão nunca tem resíduo maior que a
+        # média escalar), e a etapa 4 não poderia falhar.
+        k_pan, k_null1 = d + 1, 2
+        resultado.etapa4_amostra_suficiente = N > max(k_pan, k_null1) + 1
+        if min(residuos_pan, residuos_null1) <= 0:
+            resultado.etapa4_estado = INSUFICIENTE
+            resultado.etapa4_motivo = "variância residual nula: verossimilhança ilimitada"
+            return
+        pan = self._criterios_informacao(residuos_pan, N, k_pan)
+        resultado.etapa4_aic_pan, resultado.etapa4_bic_pan = pan["aic"], pan["bic"]
+        resultado.etapa4_aicc_pan = pan["aicc"]
+        resultado.etapa4_resultados_nulos["media_global"] = self._criterios_informacao(
+            residuos_null1, N, k_null1)
         self._avaliar_etapa4(resultado, k_pan)
+
+    @staticmethod
+    def _comparacao_disponivel(resultado: ResultadoTAPPAN) -> bool:
+        tem_pan = None not in (resultado.etapa4_aic_pan, resultado.etapa4_bic_pan)
+        return tem_pan and bool(resultado.etapa4_resultados_nulos)
 
     def _avaliar_etapa4(self, resultado: ResultadoTAPPAN, k_pan: Optional[int] = None):
         """Agrega os modelos nulos: o PANVIEIRA só é aceito se AIC_PAN < AIC_nulo
         e BIC_PAN < BIC_nulo para todos os nulos testados (preprint §3.5)."""
         nulos = resultado.etapa4_resultados_nulos
-        if resultado.etapa4_aic_pan is None or resultado.etapa4_bic_pan is None or not nulos:
+        if not self._comparacao_disponivel(resultado):
             resultado.etapa4_estado, resultado.etapa4_motivo = INSUFICIENTE, "sem modelos para comparar"
             return
         if resultado.etapa4_amostra_suficiente is False:
             resultado.etapa4_estado = INSUFICIENTE
             resultado.etapa4_motivo = (
-                f"amostra insuficiente para AIC/BIC (n deve exceder k + 1; k_PAN = {k_pan})")
+                f"amostra insuficiente para AIC/BIC (N = n·d deve exceder k + 1; k_PAN = {k_pan})")
             return
         vencidos = [nome for nome, r in nulos.items() if not self._supera(resultado, r)]
         resultado.etapa4_estado = NAO_SATISFEITA if vencidos else SATISFEITA

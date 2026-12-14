@@ -8,6 +8,9 @@ pontuação: cada uma só é avaliada quando informada explicitamente. As não
 informadas ficam como ``None`` e são listadas em
 ``dimensoes_nao_avaliadas``. A média harmônica (``fame``) só existe quando as
 seis dimensões foram avaliadas; não há escore agregado parcial.
+
+Os valores são devolvidos sem arredondamento; arredondar é responsabilidade
+da apresentação (REV-09). Componente EXPERIMENTAL (SPEC §6).
 """
 import math
 from typing import Any, Dict, List, Optional
@@ -45,11 +48,11 @@ class AvaliadorFAME:
         desconhecidas = sorted(set(dimensoes) - set(DIMENSOES))
         if desconhecidas:
             raise ValueError(f"dimensões desconhecidas: {desconhecidas}")
-        valores = {d: (round(_validar_unitario(d, dimensoes[d]), 4) if d in dimensoes else None)
+        valores = {d: (_validar_unitario(d, dimensoes[d]) if d in dimensoes else None)
                    for d in DIMENSOES}
         avaliadas = [d for d in DIMENSOES if valores[d] is not None]
         completas = len(avaliadas) == len(DIMENSOES)
-        h = round(_media_harmonica([valores[d] for d in DIMENSOES]), 4) if completas else None
+        h = _media_harmonica([valores[d] for d in DIMENSOES]) if completas else None
         r = {"pontuacao_informada": p, "fame": h, **valores, "media_harmonica": h,
              "dimensoes_avaliadas": avaliadas,
              "dimensoes_nao_avaliadas": [d for d in DIMENSOES if valores[d] is None],
@@ -58,7 +61,11 @@ class AvaliadorFAME:
         return r
 
     def avaliar_conjunto(self, pontuacoes: List[float]) -> Dict[str, Any]:
-        """Estatísticas por dimensão sobre os valores efetivamente avaliados."""
+        """Estatísticas por dimensão sobre os valores efetivamente avaliados.
+
+        Calculadas sobre os valores originais; o arredondamento a 4 casas é
+        aplicado só ao resumo apresentado.
+        """
         rs = [self.avaliar(p) for p in pontuacoes]
         stats = {}
         for d in ("fame",) + DIMENSOES + ("media_harmonica",):
