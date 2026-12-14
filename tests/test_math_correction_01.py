@@ -17,6 +17,7 @@ from types import SimpleNamespace
 import numpy as np
 import pytest
 
+from semiomorfologia.motor import circularidade as circ
 from semiomorfologia.motor import operadores as op
 from semiomorfologia.motor.hylomorphism import HylomorphismEngine
 from semiomorfologia.motor.invariante import InvarianteAmbiguo, extrair_invariante
@@ -58,7 +59,7 @@ def test_lema1_sufixo_comum_de_S_impede_recuperacao_exata():
         x = " ".join(f"x{k}" for k in range(rng.randint(1, 2)))
         base = _pares_frescos(rng, rng.randint(2, 5))
         pares = [(f"{s} {x}", c) for s, c in base]
-        diag = op.diagnosticar_identificacao("g", pares)
+        diag = circ.diagnosticar_identificacao("g", pares)
         assert diag["obstrucao_lema1"]
         r = op.contract(op.serialize(op.expand("g", pares)))
         assert r.G != "g"
@@ -67,7 +68,7 @@ def test_lema1_sufixo_comum_de_S_impede_recuperacao_exata():
 
 def test_lema2_prefixo_comum_de_C_impede_recuperacao_exata():
     pares = [("a", "y b"), ("c", "y d"), ("e", "y f")]
-    assert op.diagnosticar_identificacao("g", pares)["obstrucao_lema2"]
+    assert circ.diagnosticar_identificacao("g", pares)["obstrucao_lema2"]
     assert op.contract(op.serialize(op.expand("g", pares))).G == "g y"
 
 
@@ -221,7 +222,7 @@ def test_abstract_aplica_P_e_verifica_proposicao2():
 
 def test_abstract_recupera_realizacoes_por_instancia_com_normalizacao():
     insts = ["A natureza O Perseguiu nas pedras", "a vegetativa o perseguiu nos espinhos"]
-    r = op.abstract(insts, normalizacao="casefold")
+    r = op.abstract(insts, politica=op.Politica("casefold"))
     assert r.abstracoes == ("O Perseguiu", "o perseguiu")
     assert r.equivalencia_generica
 
@@ -274,22 +275,26 @@ def test_serialize_rejeita_ordem_que_nao_e_permutacao():
 # --- MATH-04: circularidade e composição -------------------------------------
 
 def test_circularidade_oc0005_ponto_fixo_em_G():
-    c = op.circularidade("o perseguiu", OC0005)
+    c = circ.circularidade("o perseguiu", OC0005)
     assert c.estado == "ponto_fixo_em_G" and c.exata
+    assert c.recuperacao == "recuperacao_exata"
+    assert c.garantia_exata is False  # "a" e "nas" se repetem entre instâncias: A não vale
 
 
 def test_contraexemplo_minimo_de_divergencia():
-    c = op.circularidade("g", [("a x", "y b"), ("c x", "y d")], max_iter=4)
-    assert c.estado == "nao_convergiu"
+    c = circ.circularidade("g", [("a x", "y b"), ("c x", "y d")], circ.ConfigCircularidade(max_iter=4))
+    assert c.estado == "nao_convergiu" and c.recuperacao == "recuperacao_distinta"
     assert [r.G for r in c.iteracoes] == ["x g y", "x x g y y", "x x x g y y y",
                                           "x x x x g y y y y"]
     assert c.diagnostico["obstrucao_lema1"] and c.diagnostico["obstrucao_lema2"]
 
 
 def test_circularidade_termina_e_valida_iteracoes():
-    with pytest.raises(op.ErroOperador):
-        op.circularidade("g", [("a", "b"), ("c", "d")], max_iter=0)
-    assert op.circularidade("g", [("a", "b")]).estado == "falhou"
+    for invalido in (0, -1, 1.5, True):
+        with pytest.raises(op.ErroOperador):
+            circ.ConfigCircularidade(max_iter=invalido)
+    c = circ.circularidade("g", [("a", "b")])
+    assert c.estado == c.recuperacao == "falha_de_identificacao"
 
 
 def test_idempotencia_quando_a_recuperacao_e_exata():
@@ -354,10 +359,17 @@ def test_etapa4_exige_AIC_e_BIC_contra_todos_os_nulos(nulos, esperado):
 
 def test_etapa4_amostra_insuficiente():
     from semiomorfologia.similaridade.tap_pan import TAPPAN, ResultadoTAPPAN
-    r = ResultadoTAPPAN()
-    TAPPAN()._etapa4_benchmark(["x"] * 5, np.random.RandomState(0).normal(size=(5, 20)), r)
+    r = ResultadoTAPPAN()  # N = n·d = 20 <= k_PAN + 1 = 22
+    TAPPAN()._etapa4_benchmark(["x"], np.random.RandomState(0).normal(size=(1, 20)), r)
     assert r.etapa4_estado == "evidencia_insuficiente"
     assert r.etapa4_aic_pan is not None  # estatística preservada como diagnóstico
+
+
+def test_etapa4_residuo_nulo_e_insuficiente():
+    from semiomorfologia.similaridade.tap_pan import TAPPAN, ResultadoTAPPAN
+    r = ResultadoTAPPAN()
+    TAPPAN()._etapa4_benchmark(["x"] * 3, np.ones((3, 4)), r)
+    assert r.etapa4_estado == "evidencia_insuficiente" and "ilimitada" in r.etapa4_motivo
 
 
 def test_agregacao_global_trivalente():
@@ -401,13 +413,14 @@ def test_etapa3_reconstrucao_estrutural():
     assert r2.etapa3_estado == "evidencia_insuficiente"
 
 
-def test_tappan_oc0005_registra_insuficiencia_sem_refutar():
+def test_tappan_oc0005_estados_por_etapa():
     from semiomorfologia.similaridade.tap_pan import TAPPAN
     insts = list(op.expand("o perseguiu", OC0005).superficies)
     r = TAPPAN().executar(insts, [s for s, _ in OC0005], [c for _, c in OC0005], n_bootstrap=50)
-    assert r.estado == "evidencia_insuficiente" and r.aderencia is False
+    assert r.estado != "aderente" and r.aderencia is False
     assert r.etapa3_estado == "satisfeita"
-    assert r.etapa2_estado == r.etapa4_estado == "evidencia_insuficiente"
+    assert r.etapa2_estado == "evidencia_insuficiente"
+    assert r.etapa4_estado in ("satisfeita", "nao_satisfeita")  # N = n·d = 2048
     assert r.proveniencia_espaco["etapas_1_e_4"]["modalidade"] == "lexical_hash"
 
 
@@ -433,6 +446,8 @@ def test_csi_insuficiencia_explicita():
     assert calc.calcular(["unica"]).estado == "evidencia_insuficiente"
     sem_phi = calc.calcular(["a b", "c d"], embeddings=np.eye(2))
     assert sem_phi.estado == "evidencia_insuficiente" and sem_phi.tau is None
+    # REV-04: insuficiência não é classificação negativa
+    assert sem_phi.significativo is None and sem_phi.categoria == "evidencia_insuficiente"
 
 
 def test_csi_deterministico_com_proveniencia():
