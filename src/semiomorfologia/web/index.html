@@ -84,6 +84,15 @@ th{color:var(--suave);font-weight:600}
 .prosa{max-width:760px}
 .prosa h2{font:600 22px var(--serif);margin:8px 0 6px}
 .prosa h3{font:600 17px var(--serif);margin:20px 0 6px}
+.entrada{background:var(--papel);border:1px solid var(--linha);border-radius:12px;padding:20px;margin:0 0 24px;box-shadow:var(--sombra)}
+.entrada h2{font:600 24px/1.3 var(--serif);margin:0 0 12px}
+.entrada blockquote{margin:0 0 10px;padding-left:14px;border-left:3px solid var(--acento);font:18px/1.6 var(--serif)}
+.entrada .portas{display:flex;flex-wrap:wrap;gap:10px;margin-top:14px}
+.entrada .portas button{font:600 15px var(--sans);padding:10px 16px;border-radius:8px;border:1px solid var(--acento);background:var(--acento);color:var(--papel);cursor:pointer}
+.entrada .portas button+button{background:none;color:var(--acento)}
+details.limites{margin:8px 0 12px;border:1px solid var(--linha);border-radius:8px;padding:8px 12px;background:var(--papel)}
+details.limites summary{cursor:pointer;color:var(--suave);font:600 14px var(--sans)}
+details.limites p{margin:10px 0 0}
 .rodape{max-width:1180px;margin:0 auto;padding:16px;color:var(--suave);font-size:13px;border-top:1px solid var(--linha)}
 @media (max-width:720px){
   .linha{grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);font-size:14px}
@@ -99,16 +108,27 @@ th{color:var(--suave);font-weight:600}
     <button role="tab" aria-selected="true" data-p="humanidades" id="aba-humanidades" aria-controls="humanidades">Humanidades digitais</button>
     <button role="tab" aria-selected="false" data-p="governanca" id="aba-governanca" aria-controls="governanca">Governança de IA</button>
     <button role="tab" aria-selected="false" data-p="juridico" id="aba-juridico" aria-controls="juridico">Jurídico</button>
-    <button role="tab" aria-selected="false" data-p="analogias" id="aba-analogias" aria-controls="analogias">Analogias<span class="breve">fase 2</span></button>
+    <button role="tab" aria-selected="false" hidden data-p="analogias" id="aba-analogias" aria-controls="analogias">Analogias<span class="breve">fase 2</span></button>
     <button role="tab" aria-selected="false" data-p="metodo" id="aba-metodo" aria-controls="metodo">Método</button>
   </nav>
 </div></header>
 
 <main>
+<section class="entrada" aria-labelledby="entrada-titulo">
+  <h2 id="entrada-titulo">Em Vieira, uma ação fica fixa, e o que muda é quem age e onde.</h2>
+  <blockquote><mark class="s">A natureza insensivel</mark> <mark class="g">o perseguiu</mark> <mark class="c">nas pedras</mark>, <mark class="s">a vegetativa</mark> <mark class="c">nos espinhos</mark>, <mark class="s">a sensitiva</mark> <mark class="c">nas aves</mark>, <mark class="s">a racional</mark> <mark class="c">nos homens</mark>.</blockquote>
+  <p class="legenda">Sermão da Sexagesima, § 3. <mark class="g">G</mark> a ação que se repete · <mark class="s">S</mark> quem muda · <mark class="c">C</mark> onde muda. Os trechos da demonstração foram propostos por modelos de linguagem e conferidos contra o texto-fonte.</p>
+  <div class="portas">
+    <button type="button" data-ir="humanidades">Ver os <span id="entrada-n"></span>trechos nos sermões</button>
+    <button type="button" data-ir="juridico">Ver a mesma leitura na LGPD</button>
+  </div>
+</section>
+
 <section class="painel ativo" id="humanidades" role="tabpanel" aria-labelledby="aba-humanidades">
   <div class="prosa">
     <h2>Concordanciador da pluralidade de forma unitária</h2>
-    <p>Propostas de ocorrência, em três sermões de Vieira, de séries paralelas que compartilham um núcleo predicativo invariante (<b>G</b>), cada ramo com um diferenciador (<b>S</b>) e um locus (<b>C</b>). Dois modelos anotaram o mesmo texto com o mesmo manual. O procedimento inclui conferência literal dos trechos contra o texto-fonte. Essa conferência mostra que o trecho existe, não que a interpretação está correta. A comparação entre os anotadores está disponível na aba Governança. A leitura parte da análise de Jamil Almansur Haddad sobre a série paralela da Sexagésima (<i>Vieira e o Barroco Brasileiro</i>, 1957, p. 14-15); a formalização em G, S e C é deste projeto. <span class="selo" id="selo" hidden>Anotação dupla por modelos</span></p>
+    <p>Propostas de ocorrência, em três sermões de Vieira, de séries paralelas que compartilham um núcleo predicativo invariante (<b>G</b>), cada ramo com um diferenciador (<b>S</b>) e um locus (<b>C</b>). A leitura parte da análise de Jamil Almansur Haddad sobre a série paralela da Sexagésima (<i>Vieira e o Barroco Brasileiro</i>, 1957, p. 14-15); a formalização em G, S e C é deste projeto. <span class="selo" id="selo" hidden>Anotação dupla por modelos</span></p>
+    <details class="limites"><summary>Como sabemos e limites</summary><p>Dois modelos anotaram o mesmo texto com o mesmo manual. O procedimento inclui conferência literal dos trechos contra o texto-fonte. Essa conferência mostra que o trecho existe, não que a interpretação está correta. A comparação entre os anotadores está disponível na aba Governança.</p></details>
   </div>
   <div class="cards" id="cards"></div>
   <div class="filtros">
@@ -137,9 +157,11 @@ th{color:var(--suave);font-weight:600}
   <div class="prosa">
     <h2>Mapa de propostas de obrigações da LGPD, arts. 37 a 51</h2>
     <p>O mesmo método aplicado a leis. Cada proposta de obrigação é lida com a mesma tupla: o dever (<b>G</b>, por exemplo "deverá comunicar"), quem o cumpre (<b>S</b>) e em que condição ou prazo (<b>C</b>). Modelos anotaram o texto compilado da Lei 13.709/2018, coletado da fonte registrada. A conferência literal mostra que o trecho existe no dispositivo, não que a interpretação está correta. A trilha registra decisões de curadoria do projeto sobre classificações de determinados dispositivos, com fundamento registrado. A curadoria do projeto não equivale a revisão jurídica especializada. <span class="selo" id="selo-jur" data-claim="selo-jur" hidden></span></p>
+    <details class="limites"><summary>Como sabemos e limites</summary>
     <p id="aviso-juridico" data-claim="aviso-juridico"><b>Ferramenta de apoio à leitura.</b> As propostas de obrigações vêm de modelos de linguagem e são submetidas ao procedimento de conferência literal contra o dispositivo. A conferência literal não comprova que a interpretação está correta. A classificação de determinados dispositivos foi decidida pela curadoria do projeto, que não equivale a revisão jurídica especializada. A tabela não é uma lista de obrigações juridicamente validadas, não afirma cumprimento ou descumprimento da lei e não constitui aconselhamento jurídico. Na dúvida, prevalece o texto oficial. Não há registro de validação jurídica especializada neste conjunto.</p>
     <p id="limite-literal-jur" data-claim="limite-literal-jur">A conferência literal mostra que o trecho existe no dispositivo, não que a interpretação está correta.</p>
     <p id="limite-curadoria-jur" data-claim="limite-curadoria-jur">A decisão de curadoria se refere ao dispositivo correspondente, não necessariamente a uma adjudicação individual de cada proposta.</p>
+    </details>
   </div>
   <div class="filtros">
     <select id="f-disp" aria-label="Dispositivo"><option value="">Todos os dispositivos</option></select>
@@ -181,13 +203,16 @@ const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&
 const semAcento=s=>String(s??"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase();
 let D=null,abertos=new Set();
 
-const abas=[...document.querySelectorAll("nav button")];
+const abas=[...document.querySelectorAll("nav button:not([hidden])")];
 abas.forEach((b,i)=>{b.addEventListener("click",()=>{
   abas.forEach(x=>{x.setAttribute("aria-selected",x===b);x.tabIndex=x===b?0:-1;});
   document.querySelectorAll(".painel").forEach(p=>p.classList.toggle("ativo",p.id===b.dataset.p));});
   b.tabIndex=i===0?0:-1;
   b.addEventListener("keydown",e=>{const d=e.key==="ArrowRight"?1:e.key==="ArrowLeft"?-1:0;if(!d)return;
     const n=abas[(i+d+abas.length)%abas.length];n.focus();n.click();});});
+
+document.querySelectorAll("[data-ir]").forEach(b=>b.addEventListener("click",()=>{
+  const aba=document.getElementById("aba-"+b.dataset.ir);if(!aba)return;aba.click();aba.scrollIntoView({behavior:"smooth",block:"start"});}));
 
 const NOME={claude:"Claude",gemini:"Gemini"};
 // Anotação exibida na linha: a do modelo escolhido no filtro; senão, Claude quando houver.
@@ -316,7 +341,7 @@ fetch("/static/dados/concordancia.json").then(r=>{if(!r.ok)throw new Error("HTTP
     $("#kwic").addEventListener("click",e=>{const l=e.target.closest(".linha");if(!l||e.target.closest(".detalhe"))return;alternar(l);});
     $("#kwic").addEventListener("keydown",e=>{if((e.key==="Enter"||e.key===" ")&&e.target.classList.contains("linha")){e.preventDefault();alternar(e.target);}});
     $("#rodape").innerHTML=`${esc(D.edicao)} · Referência de partida: HADDAD, J. A. <i>Vieira e o Barroco Brasileiro</i>. São Paulo: Cia. Editora Nacional, 1957 · Hubstry Deep Tech · Guilherme Gonçalves Machado · <a href="https://www.linkedin.com/in/guilhermegoncalvesmachado" rel="noopener">Conversar sobre um projeto-piloto</a>`;
-    cards();render();governanca();apresentarSeloHumanidades(D.ocorrencias.length);
+    cards();render();governanca();apresentarSeloHumanidades(D.ocorrencias.length);$("#entrada-n").textContent=D.ocorrencias.length+" ";
   }catch(e){console.error(e);limparHumanidades("Os dados foram carregados, mas houve um erro ao montar a página.");}
 }).catch(e=>{console.error(e);limparHumanidades("Não foi possível carregar os dados de Humanidades.");});
 // Jurídico: mapa de obrigações (dados próprios; uma falha aqui não afeta as outras abas).
